@@ -17,11 +17,15 @@ import { SITE } from '../lib/site';
  * Square tiles, deliberately unlike the 4:3 project cards above: a different shape is
  * what stops seven thumbnails reading as a fourth row of projects.
  *
- * Each tile's name is hidden until it is pointed at, then fades in below it. Showing
- * all seven at rest would turn the strip into a list, which is the one thing this
- * section promises not to be — but a strip that pauses under the pointer and plays the
- * clip has already invited a closer look, and at that moment "what is this?" is the
- * obvious next question. So the name arrives exactly when it is asked for.
+ * Every tile's name sits under it at all times, in secondary ink, and goes to full ink
+ * when the tile is pointed at. The names are what make the strip answer "what is
+ * this?" without a hover being required to ask it, and the ink shift is the quiet
+ * confirmation of which one the pointer is on.
+ *
+ * One clip plays at a time. At rest that is the tile nearest the middle of the strip,
+ * handing over to the next as the row drifts; once the pointer is on a tile, that
+ * tile's clip takes over instead, and the middle gets it back when the pointer leaves
+ * the strip.
  */
 const ITCH = 'https://kc0817.itch.io/';
 
@@ -73,24 +77,16 @@ const TRACK = [0, 1].flatMap((copy) =>
     <ul class="marquee__track">
       {
         TRACK.map(({ item, copy }) => (
-          /* `data-video-hover-root` is what MediaSlot's hover script looks for when
-             the clip is not inside a link — it binds play/pause to this element, so
-             pointing at the tile (not the video buried under it) is what starts it.
-
-             It sits on the whole item rather than on the square, which means the label
-             is inside the hover region too. That is deliberate: a label that appeared
-             under the cursor and then had to be un-hovered to keep would be a trap,
-             and pointing at a thing's name is pointing at the thing. */
-          <li
-            class="marquee__item"
-            aria-hidden={copy === 1 ? 'true' : undefined}
-            data-video-hover-root
-          >
+          /* Which clip plays is decided by the script below, which marks one item
+             `data-spotlit`; `playOn="spotlight"` tells MediaSlot to play only the clip
+             inside that item. The hover region is the whole item, label included,
+             since pointing at a thing's name is pointing at the thing. */
+          <li class="marquee__item" aria-hidden={copy === 1 ? 'true' : undefined}>
             <div class="marquee__tile">
               <MediaSlot
                 video={item?.src && item.poster ? { src: item.src, poster: item.poster } : null}
                 image={item && !item.src && item.poster ? item.poster : null}
-                playOn="hover"
+                playOn="spotlight"
                 preload="none"
                 alt={item?.alt ?? ''}
                 iconSize={26}
@@ -147,6 +143,89 @@ const TRACK = [0, 1].flatMap((copy) =>
        row cannot make the strip stutter back to full speed. */
     marquee.addEventListener('pointerenter', rate(SLOW));
     marquee.addEventListener('pointerleave', rate(1));
+  });
+
+  /**
+   * Chooses the one tile whose clip plays.
+   *
+   * With nothing pointed at, it is the tile with a clip nearest the horizontal middle
+   * of the strip — tracked every frame while the strip is on screen, because the
+   * drift keeps moving a new tile into the middle. Tiles without a clip are skipped,
+   * so a still or an empty slot passing through the centre never leaves the strip
+   * with nothing playing.
+   *
+   * Pointing at a tile overrides that. The pointed-at tile keeps the clip until
+   * another tile is entered or the pointer leaves the strip altogether — crossing the
+   * gap between two tiles does not hand it back to the middle, which would make the
+   * middle clip flicker on and rewind between every pair of tiles.
+   */
+  document.querySelectorAll<HTMLElement>('.marquee').forEach((marquee) => {
+    const items = [...marquee.querySelectorAll<HTMLElement>('.marquee__item')];
+    const withClip = items.filter((item) => item.querySelector('video'));
+    if (!withClip.length) return;
+
+    let hovered: HTMLElement | null = null;
+    let middle: HTMLElement | null = null;
+    let lit: HTMLElement | null = null;
+
+    const light = (next: HTMLElement | null) => {
+      if (next === lit) return;
+      const prev = lit;
+      lit = next;
+      prev?.removeAttribute('data-spotlit');
+      next?.setAttribute('data-spotlit', '');
+      // MediaSlot settles a spotlight clip when told to: the one losing the light
+      // pauses and rewinds, the one gaining it starts.
+      prev?.querySelector('video')?.dispatchEvent(new Event('slot:settle'));
+      next?.querySelector('video')?.dispatchEvent(new Event('slot:settle'));
+    };
+
+    const nearestMiddle = () => {
+      const box = marquee.getBoundingClientRect();
+      const centre = box.left + box.width / 2;
+      let best: HTMLElement | null = null;
+      let bestGap = Infinity;
+      for (const item of withClip) {
+        const r = item.getBoundingClientRect();
+        const gap = Math.abs(r.left + r.width / 2 - centre);
+        if (gap < bestGap) {
+          bestGap = gap;
+          best = item;
+        }
+      }
+      return best;
+    };
+
+    const update = () => {
+      middle = nearestMiddle();
+      light(hovered ?? middle);
+    };
+
+    let frame = 0;
+    const tick = () => {
+      update();
+      frame = requestAnimationFrame(tick);
+    };
+
+    // Only track while the strip can be seen; off screen there is nothing to
+    // choose between, and MediaSlot will not play an unseen clip anyway.
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry?.isIntersecting) tick();
+    }).observe(marquee);
+
+    items.forEach((item) => {
+      item.addEventListener('pointerenter', () => {
+        hovered = item.querySelector('video') ? item : null;
+        update();
+      });
+    });
+    marquee.addEventListener('pointerleave', () => {
+      hovered = null;
+      update();
+    });
+
+    update();
   });
 </script>
 
@@ -229,8 +308,8 @@ const TRACK = [0, 1].flatMap((copy) =>
      room; that was cut deliberately. The strip's whole job is to say "there is more of
      this" and then get out of the way of the two links above it, and a tile that
      rearranges the row around itself was doing more work than the message needs.
-     What answers the pointer now is the drift stopping, the clip starting, and the
-     label arriving — all three of which are the content responding, not the layout. */
+     What answers the pointer now is the drift slowing, the clip starting, and the
+     label darkening — all three of which are the content responding, not the layout. */
   .marquee__tile {
     aspect-ratio: 1 / 1;
     border-radius: var(--radius-md);
@@ -239,14 +318,12 @@ const TRACK = [0, 1].flatMap((copy) =>
     overflow: hidden;
   }
 
-  /* ---- Hover label ----------------------------------------------------- */
+  /* ---- Label --------------------------------------------------------- */
 
-  /* Present in the layout at all times and only ever invisible, so the strip has one
-     height and pointing at a tile cannot move the tile next to it. `min-height` is
-     what an empty slot's label contributes; a real one that wraps simply grows past
-     it, and the top-aligned row absorbs that.
-     Secondary ink and a small size, because this is a name for something being looked
-     at rather than a caption to read — the picture is still the content. */
+  /* Always shown, in secondary ink at rest and full ink under the pointer. Only the
+     colour changes, so pointing at a tile never moves anything in the row.
+     `min-height` is what an empty slot's label contributes; a real one that wraps
+     simply grows past it, and the top-aligned row absorbs that. */
   .marquee__label {
     margin: var(--s-3) 0 0;
     min-height: 1.35em;
@@ -255,18 +332,12 @@ const TRACK = [0, 1].flatMap((copy) =>
     text-align: center;
     text-wrap: balance;
     color: var(--ink-secondary);
-    opacity: 0;
-    /* The resting value is the exit timing: a label released fades out faster than it
-       arrived, so leaving a tile reads as a release rather than a second decision.
-       Opacity alone — nothing about the item's box changes, which is what keeps a
-       paused strip perfectly still while the name appears in it. */
-    transition: opacity var(--dur-fast) var(--ease-out);
+    transition: color var(--dur-fast) var(--ease-out);
   }
 
   .marquee__item:hover .marquee__label,
   .marquee__item:focus-within .marquee__label {
-    opacity: 1;
-    transition-duration: var(--dur-mid);
+    color: var(--ink);
   }
 
   @keyframes marquee-drift {
@@ -280,7 +351,7 @@ const TRACK = [0, 1].flatMap((copy) =>
   }
 
   /* The drift no longer stops under the pointer — a hovered tile still plays its
-     clip and fades in its label, but the strip keeps moving under it rather than
+     clip and darkens its label, but the strip keeps moving under it rather than
      holding still. It does halve its speed, and that is done from the script
      below rather than here: a `:hover` rule that doubled `animation-duration`
      would be the obvious CSS for it and is the one thing that cannot work.
@@ -305,9 +376,7 @@ const TRACK = [0, 1].flatMap((copy) =>
      section is actually used, and no content lives only in here.
      Nothing else needs a reduced-motion branch. The clips stay parked on their
      posters, since MediaSlot declines to play at all under this preference, and the
-     hover label's fade is the one case the global duration collapse handles correctly
-     on its own — a cross-fade with no duration is just the label appearing, which is
-     the whole of what it was ever doing. */
+     label's colour change is fine with its duration collapsed to nothing. */
   @media (prefers-reduced-motion: reduce) {
     .marquee__track {
       animation: none;

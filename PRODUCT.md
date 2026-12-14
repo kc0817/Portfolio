@@ -86,7 +86,7 @@ Confirmed identity facts:
 - **School:** Purdue University, expected graduation 2029
 - **Email:** kevinjkchen17@gmail.com
 - **GitHub:** https://github.com/kc0817
-- **LinkedIn:** https://www.linkedin.com/in/kevin-chen229463/
+- **LinkedIn:** https://www.linkedin.com/in/kevinchen0817
 - **Résumé:** being updated; Kevin will supply the PDF later. Build a slot for it that degrades cleanly while absent.
 - **Current role:** Frontend Software Developer intern at Accord Financial Solutions, working to modernize legacy tax software so Accord can offer tax refund and tax advance services for US citizens during the 2027 tax season.
 - **Volunteer teaching:** runs a 3-week robotics programming class for 10 middle and high school students, supporting local FIRST teams.

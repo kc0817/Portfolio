@@ -40,8 +40,12 @@ interface Props {
    * keyboard-focused, rewinding on the way out. For grids of clips, where
    * playing them all at once is noise: motion becomes the answer to the
    * visitor's attention rather than a demand for it.
+   *
+   * `spotlight` — plays only while an ancestor carries `data-spotlit`, and is
+   * re-checked when the video receives a `slot:settle` event. For surfaces
+   * that pick the one clip to play themselves, like the Explore More strip.
    */
-  playOn?: 'visible' | 'hover';
+  playOn?: 'visible' | 'hover' | 'spotlight';
   /**
    * An imported asset, which Astro processes into responsive sources — or a bare
    * URL string for a picture that ships from `public/` alongside the clips. The
@@ -142,7 +146,7 @@ const {
    * paused, and nothing plays while it is off screen — a hovered card that is
    * scrolled away from should not keep decoding.
    */
-  type Mode = 'visible' | 'hover';
+  type Mode = 'visible' | 'hover' | 'spotlight';
 
   const videos = [
     ...document.querySelectorAll<HTMLVideoElement>('video[data-slot-video]'),
@@ -171,11 +175,18 @@ const {
   const visible = new WeakMap<HTMLVideoElement, boolean>();
 
   const modeOf = (video: HTMLVideoElement): Mode =>
-    video.dataset.slotVideo === 'hover' ? 'hover' : 'visible';
+    video.dataset.slotVideo === 'hover' || video.dataset.slotVideo === 'spotlight'
+      ? video.dataset.slotVideo
+      : 'visible';
 
   function wantsToPlay(video: HTMLVideoElement) {
     if (still.matches || userPaused.has(video)) return false;
-    return modeOf(video) === 'hover'
+    const mode = modeOf(video);
+    // A spotlight clip, like a hover one, only needs to be not known off screen:
+    // whatever lit it has already decided it is the one worth watching.
+    if (mode === 'spotlight')
+      return video.closest('[data-spotlit]') !== null && visible.get(video) !== false;
+    return mode === 'hover'
       ? pointedAt.has(video) && visible.get(video) !== false
       : visible.get(video) === true;
   }
@@ -203,6 +214,8 @@ const {
       if (!video.ended && wantsToPlay(video)) userPaused.add(video);
     });
     video.addEventListener('play', () => userPaused.delete(video));
+    // How a `spotlight` surface says the light has moved onto or off this clip.
+    video.addEventListener('slot:settle', () => settle(video));
   });
 
   // 20% rather than any sliver: a clip one pixel into view is not yet being
