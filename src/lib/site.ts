@@ -12,7 +12,7 @@ export const SITE = {
   gradYear: 2030,
   email: 'kevinjkchen17@gmail.com',
   github: 'https://github.com/kc0817',
-  linkedin: 'https://www.linkedin.com/in/kevin-chen229463/',
+  linkedin: 'https://www.linkedin.com/in/kevinchen0817',
   /** Set to '/resume.pdf' once the updated file is in `public/`. */
   resume: null as string | null,
 } as const;
