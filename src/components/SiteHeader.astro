@@ -21,12 +21,15 @@ const { transparent = false } = Astro.props;
  */
 const here = Astro.url.pathname.replace(/\/$/, '');
 const onHome = here === url('/').replace(/\/$/, '');
+/** Every link that would leave the current page opens separately; one that stays on it
+ *  (the home page's section scrolls, and its own name link) does not. */
+const leaving = onHome ? {} : { target: '_blank', rel: 'noopener' };
 const hrefFor = (id: string) => (onHome ? `#${id}` : sectionUrl(id));
 ---
 
 <header class:list={['header', { 'header--transparent': transparent }]}>
   <div class="wrap header__inner">
-    <a class="brand" href={url('/')}>
+    <a class="brand" href={url('/')} {...leaving}>
       <span class="brand__name">{SITE.name}</span>
       <span class="brand__sub">Purdue CS ’{String(SITE.gradYear).slice(2)}</span>
     </a>
@@ -39,6 +42,7 @@ const hrefFor = (id: string) => (onHome ? `#${id}` : sectionUrl(id));
               <a
                 href={hrefFor(section.id)}
                 class="nav__link"
+                {...leaving}
                 data-section-link={onHome ? section.id : undefined}
               >
                 {section.label}

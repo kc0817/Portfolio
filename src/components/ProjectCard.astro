@@ -1,4 +1,5 @@
 ---
+import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import { url } from '../lib/site';
 import { cardOf } from '../lib/projectMedia';
@@ -22,39 +23,48 @@ import MediaSlot from './MediaSlot.astro';
  * hover: the frame's own `left`/`right` animate, so the border, the corner radius,
  * the shadow, and the media crop all narrow together as one object, while the grid
  * track the link occupies never changes and no neighbour moves.
+ *
+ * Pass `preview` instead of `project` for work that has no page yet: the same card
+ * around a still, rendered as a plain `div` with no link and no hover response.
  */
-interface Props {
-  project: CollectionEntry<'projects'>;
-}
+type Props =
+  | { project: CollectionEntry<'projects'>; preview?: never }
+  | { preview: { title: string; image: ImageMetadata; alt: string }; project?: never };
 
-const { project } = Astro.props;
-const { data } = project;
+const { project, preview } = Astro.props;
+const title = project?.data.title ?? preview?.title;
+const Tag = project ? 'a' : 'div';
 
 /**
  * A card plays its project's demo clip on hover. The lookup lives here rather than
  * in the page or the row so that dropping a clip into `PROJECT_MEDIA` is the whole
  * change — nothing has to pass anything down.
  */
-const video = cardOf(project.id);
+const video = project ? cardOf(project.id) : null;
 ---
 
-<a class="card" href={url(`/projects/${project.id}`)}>
+<Tag
+  class="card"
+  href={project && url(`/projects/${project.id}`)}
+  target={project && '_blank'}
+  rel={project && 'noopener'}
+>
   <div class="card__frame">
-    <div class="card__media">
+    <div class:list={['card__media', preview && 'card__media--preview']}>
       <MediaSlot
         video={video}
         playOn="hover"
-        image={data.poster}
-        alt={video?.alt ?? data.posterAlt ?? `${data.title} running`}
+        image={project ? project.data.poster : preview?.image}
+        alt={preview?.alt ?? video?.alt ?? project?.data.posterAlt ?? `${title} running`}
         widths={[360, 540, 720]}
         sizes="(min-width: 52rem) 24rem, (min-width: 34rem) 44vw, 90vw"
       />
     </div>
     <div class="card__body">
-      <h4 class="card__title">{data.title}</h4>
+      <h3 class="card__title">{title}</h3>
     </div>
   </div>
-</a>
+</Tag>
 
 <style>
   /* The link reserves the grid cell and nothing else — no border, no ground, no
@@ -105,8 +115,9 @@ const video = cardOf(project.id);
       box-shadow var(--dur-fast) var(--ease-out);
   }
 
-  .card:hover .card__frame,
-  .card:focus-visible .card__frame {
+  /* `a.card`, so a preview card, which goes nowhere, does not respond to a pointer. */
+  a.card:hover .card__frame,
+  a.card:focus-visible .card__frame {
     left: var(--card-hover-inset);
     right: var(--card-hover-inset);
     box-shadow: var(--shadow-md);
@@ -128,8 +139,8 @@ const video = cardOf(project.id);
      The global reduced-motion rule only collapses duration, which would make this
      land as an instant jump in width. */
   @media (prefers-reduced-motion: reduce) {
-    .card:hover .card__frame,
-    .card:focus-visible .card__frame {
+    a.card:hover .card__frame,
+    a.card:focus-visible .card__frame {
       left: 0;
       right: 0;
     }
@@ -139,6 +150,15 @@ const video = cardOf(project.id);
     position: absolute;
     inset: 0;
     z-index: -2;
+  }
+
+  /* A black veil over a preview's picture, marking it as not finished. It lives inside
+     the media layer, so the title band and its fade still paint above it. */
+  .card__media--preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 30%);
   }
 
   /* The scrim is this band, not a wash over the whole card. Inherited from the
@@ -173,8 +193,8 @@ const video = cardOf(project.id);
     );
   }
 
-  /* h4, not h3: the division name above the row is the h3, so a card sits one
-     tier under it. The size is the same either way — the tag is about the outline,
+  /* h3: the rows carry no heading of their own, so a card sits directly under the
+     section's h2. The size is the same either way — the tag is about the outline,
      which is what a screen reader navigates. */
   .card__title {
     /* Plain token first, as the fallback for a browser without container units.

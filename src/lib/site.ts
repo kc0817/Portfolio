@@ -31,14 +31,8 @@ export const SECTIONS = [
 ] as const;
 
 /**
- * Division metadata. `blurb` is the one line that introduces a division, and it
- * describes what the work has in common rather than selling it.
- *
- * These used to head a page each. With the topic pages gone they head the two
- * sections of the home page's portfolio instead — which makes them the only place
- * this copy exists, so nothing here is surplus: the robotics blurb in particular
- * carries the credential line (#1 in PA, six software awards) that no project card
- * states on its own.
+ * Division metadata. `label` is what a project page's eyebrow shows, and what names
+ * each division's row for screen readers on the home page.
  *
  * `short` is what the old nav used for its four division links. Nothing reads it
  * now that the nav is About and Portfolio, but it stays because it is the honest
@@ -46,19 +40,15 @@ export const SECTIONS = [
  */
 export const CATEGORY_META: Record<
   Category,
-  { label: string; short: string; blurb: string }
+  { label: string; short: string }
 > = {
   robotics: {
     label: 'FIRST Robotics',
     short: 'Robotics',
-    blurb:
-      'From 2024-2026, I programmed custom robots in both FTC and FRC as the lead software developer in the BrainSTEM organization. By adopting industry standard robotics algorithms, BrainSTEM is ranked #1 in PA for autonomous navigation while winning 6 software-specific awards.',
   },
   research: {
     label: 'Research',
     short: 'Research',
-    blurb:
-      'For summer 2024, I was a student researcher at UPMC Hillman Academy and returned summer 2025 to work with Dr. Shaohua Pi (my mentor), and Justin Chen (my lab partner) in the University of Pittsburgh Department of Ophthalmology.',
   },
 };
 

@@ -117,12 +117,12 @@ const mediaStyle = [ratio && `--media-ratio: ${ratio}`, cropStyle]
       all the same height but deliberately different widths, so an arrow hung off
       the frame lands somewhere new on every project; hung off the wrap, both sit
       in exactly the same place site-wide. */}
-  <a class="intro__nav intro__nav--prev" href={prevNav.href}>
+  <a class="intro__nav intro__nav--prev" href={prevNav.href} target="_blank" rel="noopener">
     <Icon name="arrow-left" size={16} />
     <span>{prevNav.label}</span>
   </a>
 
-  <a class="intro__nav intro__nav--next" href={nextNav.href}>
+  <a class="intro__nav intro__nav--next" href={nextNav.href} target="_blank" rel="noopener">
     <span>{nextNav.label}</span>
     <Icon name="arrow-right" size={16} />
   </a>
@@ -163,7 +163,7 @@ const mediaStyle = [ratio && `--media-ratio: ${ratio}`, cropStyle]
 
   {
     eyebrow && (
-      <a class="intro__eyebrow" href={eyebrow.href}>
+      <a class="intro__eyebrow" href={eyebrow.href} target="_blank" rel="noopener">
         {eyebrow.label}
       </a>
     )
@@ -194,7 +194,7 @@ const mediaStyle = [ratio && `--media-ratio: ${ratio}`, cropStyle]
                 <dt class="label">{fact.label}</dt>
                 <dd>
                   {fact.href ? (
-                    <a href={fact.href} rel="noopener">
+                    <a href={fact.href} target="_blank" rel="noopener">
                       {fact.value}
                     </a>
                   ) : (
