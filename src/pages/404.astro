@@ -27,7 +27,7 @@ import { SECTIONS, sectionUrl } from '../lib/site';
       {
         SECTIONS.map((section) => (
           <li>
-            <a href={sectionUrl(section.id)}>{section.label}</a>
+            <a href={sectionUrl(section.id)} target="_blank" rel="noopener">{section.label}</a>
           </li>
         ))
       }

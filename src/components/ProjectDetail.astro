@@ -58,7 +58,7 @@ const meta = CATEGORY_META[data.category];
 
 // Languages, then Tools, then When, below it — in that order on every project. Team is
 // dropped for robotics: those credit BrainStem as the repo owner, which reads
-// as a team credit line the robotics blurb on the home page already carries,
+// as a team credit line rather than a collaborator,
 // and Kevin's call was to cut it from the page itself. Research keeps it —
 // AutoOMR's collaborator credit is the one team line that still belongs here.
 const facts = [
@@ -108,6 +108,7 @@ const OVERVIEWS: Record<
   autoomr: {
     lead: [
       "The optomotor reflex (OMR) is a subconscious head rotation present in the majority of complex sight-seeing animals, and the frequency of OMR stimulation can be used to quantify one's vision.",
+      'For summer 2024, I was a student researcher at UPMC Hillman Academy and returned summer 2025 to work with Dr. Shaohua Pi (my mentor), and Justin Chen (my lab partner) in the University of Pittsburgh Department of Ophthalmology.',
       'For my Hillman Academy summer project, I developed AutoOMR, a neural-network driven prototype to autonomously stimulate and detect OMR, and sold this prototype to a Stony Brook University lab for $12,000.',
     ],
     image: collectingData,
@@ -630,7 +631,7 @@ const nextNav = next
     (prev || next) && (
       <nav class="wrap neighbours" aria-label="Other projects">
         {prev ? (
-          <a class="neighbour" href={url(`/projects/${prev.id}`)}>
+          <a class="neighbour" href={url(`/projects/${prev.id}`)} target="_blank" rel="noopener">
             <span class="label">Previous in {CATEGORY_META[prev.data.category].label}</span>
             <span class="neighbour__title">{prev.data.title}</span>
           </a>
@@ -638,7 +639,7 @@ const nextNav = next
           <span />
         )}
         {next && (
-          <a class="neighbour neighbour--next" href={url(`/projects/${next.id}`)}>
+          <a class="neighbour neighbour--next" href={url(`/projects/${next.id}`)} target="_blank" rel="noopener">
             <span class="label">Next in {CATEGORY_META[next.data.category].label}</span>
             <span class="neighbour__title">{next.data.title}</span>
           </a>

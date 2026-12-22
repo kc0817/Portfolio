@@ -52,11 +52,12 @@ const TRACK = [0, 1].flatMap((copy) =>
   <div class="wrap more__head" data-rise>
     <h2 id="more-heading">Explore More</h2>
     <p class="more__note">
-      To keep a concise portfolio, I didn&rsquo;t show a lot of the more random, smaller
-      projects I&rsquo;ve done. If you&rsquo;re interested, a full list can be viewed in my{' '}
-      <a href={SITE.github} rel="noopener">Github</a>, and you can find a lot more demos
-      at my <a href={ITCH} rel="noopener">itch.io dashboard</a>.
+      Here&rsquo;s some smaller projects I&rsquo;ve done. If you&rsquo;re interested, a full
+      list can be viewed in my{' '}
+      <a href={SITE.github} target="_blank" rel="noopener">Github</a>, and you can find some
+      demos at my <a href={ITCH} target="_blank" rel="noopener">itch.io dashboard</a>.
     </p>
+    <p class="more__hint">Hover over a tile to watch for longer!</p>
   </div>
 
   {/*
@@ -242,6 +243,11 @@ const TRACK = [0, 1].flatMap((copy) =>
   .more__note {
     color: var(--ink-secondary);
     max-width: 68ch;
+  }
+
+  .more__hint {
+    color: var(--ink);
+    font-weight: 700;
   }
 
   /* ---- Marquee --------------------------------------------------------- */

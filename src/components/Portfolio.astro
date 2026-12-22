@@ -1,9 +1,11 @@
 ---
+import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 import ProjectCard from './ProjectCard.astro';
 import type { Category } from '../content.config';
 import { CATEGORY_META } from '../lib/site';
+import roboticArm from '../assets/robotics/robotic-arm.jpg';
 import { PORTFOLIO_ROWS, type PortfolioRow } from '../lib/portfolioRows';
 
 /**
@@ -11,8 +13,8 @@ import { PORTFOLIO_ROWS, type PortfolioRow } from '../lib/portfolioRows';
  *
  * This replaced a 2x2 grid of division tiles that linked out to four topic pages.
  * Those pages are gone: the project list was cut to six, and six cards fit on one
- * page without it becoming a scroll. What is left is three ruled entries — one per
- * division — each opening with its name and its blurb and then showing its work.
+ * page without it becoming a scroll. What is left is one row of cards per division,
+ * with no visible name or description above it: the cards speak for themselves.
  *
  * The rows are hand-arranged, not weight-sorted. That is the same decision
  * `RoboticsShowcase` made before it, for the same reason: a row of two and a row of
@@ -31,9 +33,23 @@ const ROWS: readonly PortfolioRow[] = PORTFOLIO_ROWS;
 const published = await getCollection('projects', ({ data }) => !data.draft);
 const byId = new Map(published.map((p) => [p.id, p]));
 
+/**
+ * Work with no page yet, shown after a row's projects as a still card that links
+ * nowhere. It sits in the research row to fill the space beside AutoOMR. When the
+ * project gets a page, delete this and add its id to `PORTFOLIO_ROWS`.
+ */
+const PREVIEWS: Partial<Record<Category, { title: string; image: ImageMetadata; alt: string }>> = {
+  research: {
+    title: 'In Development: Robotic Arm',
+    image: roboticArm,
+    alt: 'A black 3D-printed robotic arm with a white two-finger gripper, mounted on a round rotating base on a wooden desk.',
+  },
+};
+
 const divisions = ROWS.map(({ category, ids }) => ({
   category,
   meta: CATEGORY_META[category],
+  preview: PREVIEWS[category],
   projects: ids.map((id) => {
     const project = byId.get(id);
     if (!project) {
@@ -57,12 +73,7 @@ if (orphans.length > 0) {
   );
 }
 
-/**
- * Columns at the widest breakpoint, per row. Research holds two even though it has
- * one project: the empty second column is what makes its card exactly as wide as a
- * robotics card, so the single-item row reads as the same measure as the row above it
- * rather than as a card that happens to be a different size.
- */
+/** Columns at the widest breakpoint, per row. */
 const COLUMNS: Record<Category, number> = {
   robotics: 2,
   research: 2,
@@ -79,31 +90,18 @@ const COLUMNS: Record<Category, number> = {
         `/#robotics` — which is what a project page's eyebrow points back at, and a
         near-echo of the `/robotics` URL the section replaced. */}
     {
-      divisions.map(({ category, meta, projects }) => (
+      divisions.map(({ category, meta, projects, preview }) => (
         <section
           class="division"
           id={category}
-          aria-labelledby={`${category}-heading`}
+          aria-label={preview ? `${meta.label} and in development` : meta.label}
           data-rise
         >
-          {/* Rule, name, blurb, in that order down the page — the blurb reads as
-              the division's opening line rather than as a column beside its title.
-              It was briefly two columns, name in a narrow rail and blurb alongside;
-              stacked is Kevin's call and it is the better one, because the rule
-              above the name then spans the whole entry and the eye runs
-              title → description → work in one straight line instead of stepping
-              sideways and back. */}
-          <div class="division__head">
-            <h3 class="division__name" id={`${category}-heading`}>
-              {meta.label}
-            </h3>
-            <p class="division__blurb">{meta.blurb}</p>
-          </div>
-
           <div class="division__row" style={`--cols: ${COLUMNS[category]}`}>
             {projects.map((project: CollectionEntry<'projects'>) => (
               <ProjectCard project={project} />
             ))}
+            {preview && <ProjectCard preview={preview} />}
           </div>
         </section>
       ))
@@ -123,34 +121,10 @@ const COLUMNS: Record<Category, number> = {
   /* Each division is its own rising block rather than the section being one, so a
      visitor meets Research as they reach it instead of all six cards resolving
      while only the heading is on screen. See the `[data-rise]` note in
-     global.css. */
+     global.css. The space between rows matches the gap between cards, so the
+     unlabelled rows read as one grid. */
   .division + .division {
-    margin-top: var(--s-9);
-  }
-
-  /* Title, then description, then the cards. One column at every width — the rule
-     spans the whole entry and nothing steps sideways. */
-  .division__head {
-    padding-top: var(--s-6);
-    border-top: 1px solid var(--rule);
-    margin-bottom: var(--s-6);
-    display: grid;
-    gap: var(--s-3);
-  }
-
-  /* Stays on the sans. Fraunces is reserved for the two page-level tiers, and this
-     is the third — a division inside a section, not a voice of its own. The size
-     and the rule above it are what give it standing instead. */
-  .division__name {
-    font-size: var(--text-xl);
-  }
-
-  /* Held to a measure even though the column is now full width: a blurb running the
-     whole 78rem page would be a 140-character line, which is past the point where
-     the eye reliably finds the start of the next one. */
-  .division__blurb {
-    color: var(--ink-secondary);
-    max-width: 68ch;
+    margin-top: var(--s-6);
   }
 
   /* One column on a phone, two once two cards can hold their 4:3 without going

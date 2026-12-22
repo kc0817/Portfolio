@@ -15,19 +15,19 @@ import { SITE } from '../lib/site';
 
     <ul class="footer__links">
       <li>
-        <a href={`mailto:${SITE.email}`}>
+        <a href={`mailto:${SITE.email}`} target="_blank" rel="noopener">
           <Icon name="mail" size={18} />
           <span>{SITE.email}</span>
         </a>
       </li>
       <li>
-        <a href={SITE.github} rel="me noopener">
+        <a href={SITE.github} target="_blank" rel="me noopener">
           <Icon name="github" size={18} />
           <span>github.com/kc0817</span>
         </a>
       </li>
       <li>
-        <a href={SITE.linkedin} rel="me noopener">
+        <a href={SITE.linkedin} target="_blank" rel="me noopener">
           <Icon name="linkedin" size={18} />
           <span>LinkedIn</span>
         </a>
@@ -35,7 +35,7 @@ import { SITE } from '../lib/site';
       {
         SITE.resume && (
           <li>
-            <a href={SITE.resume}>
+            <a href={SITE.resume} target="_blank" rel="noopener">
               <Icon name="file" size={18} />
               <span>Résumé</span>
             </a>
