@@ -82,6 +82,15 @@ export const PROJECT_MEDIA: Record<string, ProjectMedia> = {
     alt: 'The 22312 robot lining up over the sample field and collecting blocks under Limelight vision.',
   },
 
+  /**
+   * The source is only 120x68, so it is soft. This is its centre 4:3, where the marker
+   * always sits, less the dark line along the bottom, enlarged to 640x480 with Lanczos.
+   */
+  part: {
+    card: cut('part', 640, 480),
+    alt: 'Grayscale drone footage of fields and a road from above, with a white marker at the centre turning as the drone moves.',
+  },
+
   /** 640x480 is exact 4:3 with no bars. */
   autoomr: {
     card: cut('autoomr', 640, 480),

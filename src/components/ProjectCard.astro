@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { url } from '../lib/site';
 import { cardOf } from '../lib/projectMedia';
@@ -24,11 +25,17 @@ import MediaSlot from './MediaSlot.astro';
 export interface CardPreview {
   title: string;
   org: string;
+  /** The organization's own site. Only a preview can carry one: a project card is
+   *  already a link, and links cannot nest. */
+  orgUrl?: string;
   period: string;
   line: string;
   image?: ImageMetadata;
+  /** The image is a logo: shown whole on white instead of filling the frame. */
+  logo?: boolean;
+  video?: ReturnType<typeof cardOf>;
   alt?: string;
-  /** Initials shown in the picture area when there is no image. */
+  /** Initials shown in the picture area when there is no image or video. */
   mark?: string;
 }
 
@@ -49,7 +56,7 @@ const Tag = project ? 'a' : 'div';
  * here rather than in the page or the row so that dropping a clip into `PROJECT_MEDIA` is the whole
  * change — nothing has to pass anything down.
  */
-const video = project ? cardOf(project.id) : null;
+const video = project ? cardOf(project.id) : (preview?.video ?? null);
 ---
 
 <Tag
@@ -58,7 +65,11 @@ const video = project ? cardOf(project.id) : null;
 >
   <div class="card__media">
     {
-      preview?.mark && !preview.image ? (
+      preview?.logo && preview.image ? (
+        <div class="card__logo">
+          <Image src={preview.image} alt={preview.alt ?? ''} />
+        </div>
+      ) : preview?.mark && !preview.image && !video ? (
         <div class="card__mark" aria-hidden="true">
           {preview.mark}
         </div>
@@ -76,7 +87,17 @@ const video = project ? cardOf(project.id) : null;
   </div>
   <div class="card__body">
     <h3 class="card__title">{title}</h3>
-    {org && <p class="card__org">{org}</p>}
+    {
+      org && (
+        <p class="card__org">
+          {preview?.orgUrl ? (
+            <a href={preview.orgUrl} target="_blank" rel="noopener noreferrer">{org}</a>
+          ) : (
+            org
+          )}
+        </p>
+      )
+    }
     {period && <p class="card__period">{period}</p>}
     {line && <p class="card__line">{line}</p>}
     {result && <p class="card__result">{result}</p>}
@@ -120,6 +141,19 @@ const video = project ? cardOf(project.id) : null;
     flex: none;
     overflow: hidden;
     border-bottom: 1px solid var(--rule);
+  }
+
+  /* White in both themes, because the logo files have white backgrounds. */
+  .card__logo {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    background: #fff;
+  }
+
+  .card__logo :global(img) {
+    width: auto;
+    height: 68%;
   }
 
   .card__mark {

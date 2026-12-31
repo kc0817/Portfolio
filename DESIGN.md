@@ -519,7 +519,7 @@ so a pair always ends on the same line. A clip
 loops, muted, whenever its card is on screen; under reduced motion it rests on its
 poster. A project card is one link; work with no page
 is the same box with no link and no hover response, and shows the team's initials on
-the tinted field when it has no photo.
+the tinted field when it has no photo or clip. A preview's organization can link to its site.
 
 **Cards are hand-arranged, not weight-sorted.** `PORTFOLIO_ORDER` in
 `lib/portfolioOrder.ts` is one list that sets both the home page order and the

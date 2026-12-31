@@ -1,6 +1,8 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { CardPreview } from '../components/ProjectCard.astro';
+import hrcRobot from '../assets/robotics/hrc-robot.png';
 import { PORTFOLIO_ORDER } from './portfolioOrder';
+import { cardOf } from './projectMedia';
 import { sectionUrl, url } from './site';
 
 /**
@@ -14,14 +16,18 @@ export const PREVIEWS: Record<string, CardPreview> = {
     org: 'PART (Purdue Aerial Robotics Team)',
     period: '2026–Present',
     line: 'Implementing pyramidal Lucas-Kanade algorithm in Rust to enhance Kalman filter localization estimates.',
-    mark: 'PART',
+    orgUrl: 'https://www.purdueaerial.com/',
+    video: cardOf('part'),
   },
   hrc: {
     title: 'Purdue Humanoid Robot Club',
     org: 'HRC (Humanoid Robotics Club)',
     period: '2026–Present',
     line: "Built a ROS 2 node with MuJoCo simulation to test the club's humanoid walking policy, and trained a walking policy for a 12-DOF quadruped.",
-    mark: 'HRC',
+    orgUrl: 'https://www.humanoidrobot.club/',
+    image: hrcRobot,
+    alt: 'The Humanoid Robot Club logo: a smiling orange robot head with a gear for one eye.',
+    logo: true,
   },
 };
 
