@@ -1,7 +1,6 @@
 ---
 import TypeMock from '../../layouts/TypeMock.astro';
 import Hero from '../../components/Hero.astro';
-import AboutMe from '../../components/AboutMe.astro';
 import Portfolio from '../../components/Portfolio.astro';
 import ExploreMore from '../../components/ExploreMore.astro';
 import { TYPESETS } from '../../lib/typesets';
@@ -24,7 +23,6 @@ const { set } = Astro.params;
 
 <TypeMock set={set!}>
   <Hero />
-  <AboutMe />
   <Portfolio />
   <ExploreMore />
 </TypeMock>

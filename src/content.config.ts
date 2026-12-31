@@ -2,7 +2,7 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 /**
- * The two divisions Kevin's work sorts into. Order here is the order their
+ * The divisions Kevin's work sorts into. `independent` is work done outside any team. Order here is the order their
  * sections appear down the home page, so it is deliberate: the one carrying
  * competitive credentials leads.
  *
@@ -14,7 +14,7 @@ import { glob } from 'astro/loaders';
  * Removing a name from this list is what removes it from the schema, so a project
  * file can no longer claim the category by accident.
  */
-export const CATEGORIES = ['robotics', 'research'] as const;
+export const CATEGORIES = ['independent', 'robotics', 'research'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 const category = z.enum(CATEGORIES);
@@ -43,6 +43,19 @@ const projects = defineCollection({
        * the project page's standfirst — it is the only copy many visitors read.
        */
       summary: z.string(),
+
+      /** The home page card's title, when it should say more than the page's own. */
+      cardTitle: z.string().optional(),
+
+      /** The organization the work was done with, shown under the card's title. */
+      cardOrg: z.string().optional(),
+
+      /** The home page card's one line under the title. Plain words, one sentence. */
+      cardLine: z.string().optional(),
+
+      /** The card's bold line: the single strongest verified result, held to the same
+       *  standard as `credentials`. */
+      cardResult: z.string().optional(),
 
       /**
        * Sort key within a category. Higher wins. Reserved for genuine
@@ -88,6 +101,12 @@ const projects = defineCollection({
       sourceLost: z.boolean().default(false),
 
       links: z.array(link).default([]),
+
+      /** A YouTube video that opens the page in place of the Overview, with `intro`,
+       *  one paragraph per entry, above it. `youtube` is the id after `v=` in the video's address. */
+      video: z
+        .object({ youtube: z.string(), title: z.string(), intro: z.array(z.string()) })
+        .optional(),
 
       /**
        * Optional throughout. Every surface is designed to be complete with no

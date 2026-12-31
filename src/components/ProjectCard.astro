@@ -9,35 +9,44 @@ import MediaSlot from './MediaSlot.astro';
  * The one card in the system. It used to have a counterpart — the home page's
  * division tile — and the two were nearly the same object with different scrims;
  * when the division tiles went away this absorbed the one thing the tile did
- * better, which was its scrim (see below).
+ * better. Titles used to overlay the picture on a dark band; they moved below it so
+ * the band stops covering the work and there is room to say what the work is.
  *
- * The photo or clip is the whole card; the title overlays it at the bottom,
- * centred, on a dark band. With no media set the area is a flat field tinted from
- * the structural accent rather than an empty or broken-looking box — a designed
- * state, not a placeholder apology, that gets richer the moment real footage lands
- * in `projectMedia.ts`. Every card carries the same fixed identity; there is no
+ * One outlined box: a 4:3 photo or clip on top with nothing over it, then the
+ * caption (title, organization, dates, one line, one result). With no media set the picture
+ * area is a flat field tinted from the structural accent, carrying the preview's
+ * `mark` if it has one. Every card carries the same fixed identity; there is no
  * per-division accent.
- *
- * The link is a bare positioning context and `.card__frame` carries everything
- * visible. That split is what lets the card's two vertical edges draw inward on
- * hover: the frame's own `left`/`right` animate, so the border, the corner radius,
- * the shadow, and the media crop all narrow together as one object, while the grid
- * track the link occupies never changes and no neighbour moves.
  *
  * Pass `preview` instead of `project` for work that has no page yet: the same card
  * around a still, rendered as a plain `div` with no link and no hover response.
  */
+export interface CardPreview {
+  title: string;
+  org: string;
+  period: string;
+  line: string;
+  image?: ImageMetadata;
+  alt?: string;
+  /** Initials shown in the picture area when there is no image. */
+  mark?: string;
+}
+
 type Props =
   | { project: CollectionEntry<'projects'>; preview?: never }
-  | { preview: { title: string; image: ImageMetadata; alt: string }; project?: never };
+  | { preview: CardPreview; project?: never };
 
 const { project, preview } = Astro.props;
-const title = project?.data.title ?? preview?.title;
+const title = project?.data.cardTitle ?? project?.data.title ?? preview?.title;
+const org = project?.data.cardOrg ?? preview?.org;
+const period = project?.data.period ?? preview?.period;
+const line = project?.data.cardLine ?? preview?.line;
+const result = project?.data.cardResult;
 const Tag = project ? 'a' : 'div';
 
 /**
- * A card plays its project's demo clip on hover. The lookup lives here rather than
- * in the page or the row so that dropping a clip into `PROJECT_MEDIA` is the whole
+ * A card loops its project's demo clip whenever it is on screen. The lookup lives
+ * here rather than in the page or the row so that dropping a clip into `PROJECT_MEDIA` is the whole
  * change — nothing has to pass anything down.
  */
 const video = project ? cardOf(project.id) : null;
@@ -46,170 +55,116 @@ const video = project ? cardOf(project.id) : null;
 <Tag
   class="card"
   href={project && url(`/projects/${project.id}`)}
-  target={project && '_blank'}
-  rel={project && 'noopener'}
 >
-  <div class="card__frame">
-    <div class:list={['card__media', preview && 'card__media--preview']}>
-      <MediaSlot
-        video={video}
-        playOn="hover"
-        image={project ? project.data.poster : preview?.image}
-        alt={preview?.alt ?? video?.alt ?? project?.data.posterAlt ?? `${title} running`}
-        widths={[360, 540, 720]}
-        sizes="(min-width: 52rem) 24rem, (min-width: 34rem) 44vw, 90vw"
-      />
-    </div>
-    <div class="card__body">
-      <h3 class="card__title">{title}</h3>
-    </div>
+  <div class="card__media">
+    {
+      preview?.mark && !preview.image ? (
+        <div class="card__mark" aria-hidden="true">
+          {preview.mark}
+        </div>
+      ) : (
+        <MediaSlot
+          video={video}
+          playOn="visible"
+          image={project ? project.data.poster : preview?.image}
+          alt={preview?.alt ?? video?.alt ?? project?.data.posterAlt ?? `${title} running`}
+          widths={[360, 540, 720]}
+          sizes="(min-width: 62rem) 27rem, (min-width: 34rem) 44vw, 90vw"
+        />
+      )
+    }
+  </div>
+  <div class="card__body">
+    <h3 class="card__title">{title}</h3>
+    {org && <p class="card__org">{org}</p>}
+    {period && <p class="card__period">{period}</p>}
+    {line && <p class="card__line">{line}</p>}
+    {result && <p class="card__result">{result}</p>}
   </div>
 </Tag>
 
 <style>
-  /* The link reserves the grid cell and nothing else — no border, no ground, no
-     padding. Holding the cell still is the whole point: the frame inside it is
-     free to change width without the grid ever relaying out. */
-  /* A query container, so the title and the band below size themselves against the
-     card rather than the viewport. It earned its keep against the three-up Math
-     Explorations row, since retired: the same component was 560px wide in the two-up
-     robotics row and 288px there, and no single fixed title size served both — at
-     `--text-lg` every Math title wrapped to two lines, which pushed the scrim band to
-     45% of a short card. Sizing against the viewport would not have fixed it either,
-     because the two rows were that different at the *same* viewport width. Every row
-     is two-up now, so nothing currently exercises the range; the container stays
-     because the card, not the viewport, is still the thing a title has to fit. */
+  /* Fills its grid cell, so two cards in a row end on the same line however long
+     their captions run. */
   .card {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 3;
-    container-type: inline-size;
-    text-decoration: none;
-    color: inherit;
-  }
-
-  /* The card as the eye sees it. `left` and `right` are the animated pair, so the
-     two vertical edges are what move; top and bottom are pinned, which keeps this
-     a change of width and not a general shrink. Layout properties rather than a
-     transform, deliberately: `scaleX` would squash the picture and the title, and
-     a clip would cut the side borders off instead of moving them. The cost is a
-     layout pass confined to one card's subtree, which is what a single hover can
-     afford. */
-  .card__frame {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    isolation: isolate;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     overflow: hidden;
-    box-shadow: var(--shadow-sm);
-    /* Resting values are the exit timing: the edges return faster than they drew
-       in, so releasing a card feels like a release rather than a second deliberate
-       movement. */
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    color: inherit;
+    text-decoration: none;
     transition:
-      left var(--dur-fast) var(--ease-out),
-      right var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
+      border-color var(--dur-mid) var(--ease-out),
+      box-shadow var(--dur-mid) var(--ease-out);
   }
 
   /* `a.card`, so a preview card, which goes nowhere, does not respond to a pointer. */
-  a.card:hover .card__frame,
-  a.card:focus-visible .card__frame {
-    left: var(--card-hover-inset);
-    right: var(--card-hover-inset);
+  a.card:hover,
+  a.card:focus-visible {
+    color: inherit;
+    border-color: var(--ink-tertiary);
     box-shadow: var(--shadow-md);
-    transition-duration: var(--dur-mid);
   }
 
-  /* The ring belongs to the frame, not the link, or it would sit at the full width
-     while the card it is describing has drawn in. */
-  .card:focus-visible {
-    outline: none;
-  }
-
-  .card:focus-visible .card__frame {
-    outline: 2px solid var(--link);
-    outline-offset: 2px;
-  }
-
-  /* With motion reduced the edges hold still — the shadow alone carries the state.
-     The global reduced-motion rule only collapses duration, which would make this
-     land as an instant jump in width. */
-  @media (prefers-reduced-motion: reduce) {
-    a.card:hover .card__frame,
-    a.card:focus-visible .card__frame {
-      left: 0;
-      right: 0;
-    }
+  /* The global focus style tightens the radius; the card keeps its own. */
+  a.card:focus-visible {
+    border-radius: var(--radius-lg);
   }
 
   .card__media {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    flex: none;
+    overflow: hidden;
+    border-bottom: 1px solid var(--rule);
   }
 
-  /* A black veil over a preview's picture, marking it as not finished. It lives inside
-     the media layer, so the title band and its fade still paint above it. */
-  .card__media--preview::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
+  .card__mark {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-family: var(--font-display);
+    font-variation-settings: var(--vf-display);
+    font-size: var(--text-4xl);
+    font-weight: var(--weight-display);
+    line-height: 1;
+    color: var(--ink-secondary);
+    background: color-mix(in srgb, var(--accent-blue-dark) 7%, var(--ground-sunken));
   }
 
-  /* The scrim is this band, not a wash over the whole card. Inherited from the
-     division tiles this card replaced, where a full-card gradient was found to be
-     dimming the very thing the card exists to show — and that matters more here
-     than it did there, because every card on the home page now plays footage.
-     `padding-block` is deliberately symmetric: it is what centres the title within
-     the band, so the band's height derives from the text rather than from a number
-     that stops being right the moment a title wraps to two lines.
-     Centred rather than left-anchored, so the title reads as a caption for the
-     whole picture rather than a corner label. */
   .card__body {
-    position: absolute;
-    inset: auto 0 0 0;
-    padding-block: var(--s-5);
-    padding-inline: clamp(var(--s-4), 3vw, var(--s-6));
-    text-align: center;
-    /* Padding scales with the card too, or a narrow card spends 48px of its 216px
-       height on the band's breathing room alone. The first declaration is the
-       fallback where container units are unsupported. */
-    padding-block: clamp(var(--s-3), 4.5cqi, var(--s-5));
-    padding-inline: clamp(var(--s-4), 7cqi, var(--s-6));
-    /* Near-solid across the text, then all of the fade spent in the clear margin
-       above it — so the title sits on even ground and the gradient still resolves
-       into the picture instead of ending on an edge. */
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--ground-inverse) 92%, black) 0%,
-      color-mix(in srgb, var(--ground-inverse) 86%, transparent) 45%,
-      color-mix(in srgb, var(--ground-inverse) 60%, transparent) 72%,
-      transparent 100%
-    );
+    padding: var(--s-5);
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
   /* h3: the rows carry no heading of their own, so a card sits directly under the
-     section's h2. The size is the same either way — the tag is about the outline,
-     which is what a screen reader navigates. */
+     section's h2. */
   .card__title {
-    /* Plain token first, as the fallback for a browser without container units.
-       Then 5.5cqi, which is the rate at which the longest title in the set
-       ("Procedurally Animated Spider", 28 characters) holds one line at every card
-       width the layout produces, while still reaching the `--text-lg` ceiling on a
-       full-width card — so nothing ever renders smaller than it used to.
-       Both bounds are ramp steps: the floor is `--text-base`, which is the smallest
-       size on this site that is set as something to read rather than as a label. */
     font-size: var(--text-lg);
-    font-size: clamp(var(--text-base), 5.5cqi, var(--text-lg));
     letter-spacing: var(--track-tight);
-    color: var(--ink-inverse);
-    max-width: 34ch;
-    margin-inline: auto;
-    text-wrap: balance;
+  }
+
+  .card__org {
+    margin-top: var(--s-1);
+    font-style: italic;
+  }
+
+  .card__period {
+    margin-top: var(--s-1);
+    font-weight: 600;
+  }
+
+  .card__line {
+    margin-top: var(--s-3);
+    color: var(--ink-secondary);
+  }
+
+  .card__result {
+    margin-top: var(--s-2);
+    font-weight: 600;
   }
 </style>

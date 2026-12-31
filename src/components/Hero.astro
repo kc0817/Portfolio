@@ -2,11 +2,13 @@
 import { Image } from 'astro:assets';
 import { PORTRAIT as portrait } from '../lib/portrait';
 import Marginalia from './Marginalia.astro';
+import Icon from './Icon.astro';
+import { SITE, url } from '../lib/site';
 
 /**
- * The opening is the greeting and nothing else — no descriptor line, no
- * credential row. Those claims live on the project pages, attached to the work
- * that earned them.
+ * The opening answers a recruiter's first three questions in one screen: who this
+ * is, what he does, and where to go next. One line of introduction and one row of
+ * actions; results stay on the project cards, attached to the work that earned them.
  *
  * The hero composes two ways depending on whether `src/assets/hero.*` exists:
  * full-bleed photograph with the introduction overlaid, or a typographic opening
@@ -14,7 +16,7 @@ import Marginalia from './Marginalia.astro';
  */
 ---
 
-<section class:list={['hero', portrait ? 'hero--photo' : 'hero--type']}>
+<section id="about" class:list={['hero', portrait ? 'hero--photo' : 'hero--type']}>
   {/* Only in the typographic opening: over a photograph a line figure would be
       invisible at best and litter at worst, and the right half of the type
       variant is the one large area of genuinely empty paper on the site. */}
@@ -39,14 +41,47 @@ import Marginalia from './Marginalia.astro';
 
   <div class="wrap hero__inner">
     <h1 class="hero__greeting">
-      <span class="hero__hello">Hello everyone, I'm</span>
-      <span class="hero__name">Kevin Chen</span>
+      <span class="hero__name">{SITE.name}</span>
     </h1>
+    <div class="hero__lead">
+      <p class="hero__intro">{SITE.intro}</p>
+      <div class="hero__actions">
+        <a class="hero__btn hero__btn--primary" href="#work">View my work</a>
+        {
+          SITE.resume && (
+            <a class="hero__btn" href={url(SITE.resume)} target="_blank" rel="noopener">
+              Résumé
+            </a>
+          )
+        }
+        <ul class="hero__social">
+          <li>
+            <a href={SITE.github} target="_blank" rel="me noopener" aria-label="GitHub">
+              <Icon name="github" size={22} />
+            </a>
+          </li>
+          <li>
+            <a href={SITE.linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
+              <Icon name="linkedin" size={22} />
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${SITE.email}`} aria-label="Email">
+              <Icon name="mail" size={22} />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
   .hero {
+    /* The hero's own ink and paper, swapped over the photograph. */
+    --hero-fg: var(--ink);
+    --hero-fg-soft: var(--ink-secondary);
+    --hero-bg: var(--ground);
     position: relative;
     display: flex;
     align-items: flex-end;
@@ -63,7 +98,10 @@ import Marginalia from './Marginalia.astro';
        the header, so 100svh lands the bottom edge on the bottom of the screen.
        No max cap — a cap is what stopped it reaching the bottom on tall displays. */
     min-height: 100svh;
-    color: var(--ink-inverse);
+    --hero-fg: var(--ink-inverse);
+    --hero-fg-soft: color-mix(in srgb, var(--ink-inverse) 88%, transparent);
+    --hero-bg: var(--ground-inverse);
+    color: var(--hero-fg);
   }
 
   .hero__media {
@@ -138,6 +176,27 @@ import Marginalia from './Marginalia.astro';
     transform: translateY(-50%);
   }
 
+  /* On a phone the text spans the frame, so a left-hand column of shade cannot
+     carry it. The block drops to the bottom and the shade comes up from there,
+     which also leaves the faces in the upper half clear. */
+  @media (max-width: 40rem) {
+    .hero--photo .hero__inner {
+      top: auto;
+      bottom: var(--s-7);
+      transform: none;
+    }
+
+    .hero__scrim {
+      background: linear-gradient(
+        to top,
+        rgba(12, 13, 16, 0.94) 0%,
+        rgba(12, 13, 16, 0.8) 42%,
+        rgba(12, 13, 16, 0.15) 72%,
+        rgba(12, 13, 16, 0.1) 100%
+      );
+    }
+  }
+
   /* ---- Without a portrait: typographic opening --------------------------- */
 
   /* No photo means no reason to hold a near-empty viewport open: the type sets
@@ -159,72 +218,105 @@ import Marginalia from './Marginalia.astro';
     width: 100%;
   }
 
-  .hero__greeting {
-    display: grid;
-    gap: 0.1em;
-  }
-
-  /* The secondary tier reads as a hue difference rather than translucency.
-     Blue Light clears the dark photo scrim (~7:1) but fails the light ground
-     outright, so the typographic variant below swaps in Blue Dark instead. */
-  /* The greeting is the spoken half of the hero and stays on the sans; only the
-     name takes the serif. Two lines in one display face read as one monotone
-     block and lose the contrast that makes the name land — the h1 hands down
-     the display family, so this opts back out of it explicitly. */
-  .hero__hello {
-    font-family: var(--font-sans);
-    font-variation-settings: normal;
-    font-size: var(--text-xl);
-    font-weight: var(--weight-hello);
-    letter-spacing: -0.01em;
-    color: var(--accent-blue-dark);
-    animation: rise var(--dur-rise) var(--ease-out) both;
-    will-change: transform, opacity;
-  }
-
-  /* The hero's authored entrance, on the shared `rise` keyframe in global.css:
-     both lines rise straight up into full opacity on load. No scale, no blur, no
-     tracking shift — the only two properties that move are transform and
-     opacity, which is also why it stays on the compositor.
-
-     `rise` travels a fixed 16px rather than an em. At these two sizes — 28px and
-     82px — an em would move the name three times as far as the greeting and the
-     pair would read as two separate events; equal absolute travel makes the h1
-     lift as one block.
+  /* The hero's authored entrance, on the shared `rise` keyframe in global.css: the
+     name, then everything under it 150ms later, so the two land as one gesture.
+     Only transform and opacity move.
 
      Kevin asked for a true 0 → 100% fade, which knowingly overrides DESIGN.md's
      Never-Hide-Content Rule. It is safe in this position: pure CSS, no script and
-     no scroll gate, so it always runs and always finishes — unlike the
-     scroll-reveal that rule was written against. */
-
-  .hero--photo .hero__hello {
-    color: var(--accent-blue-light);
-  }
-
+     no scroll gate, so it always runs and always finishes. */
   .hero__name {
+    display: block;
     font-family: var(--font-display);
     font-variation-settings: var(--vf-display);
     font-size: var(--text-4xl);
     font-weight: var(--weight-display);
     letter-spacing: var(--track-hero);
     line-height: var(--leading-hero);
-    /* The same rise, started 150ms in. The name is still climbing while the
-       greeting finishes, so the two land as one gesture rather than as a
-       sequence — long enough to establish an order, short enough that nobody
-       waits. */
-    animation: rise var(--dur-rise) var(--ease-out) 150ms both;
-    will-change: transform, opacity;
+    animation: rise var(--dur-rise) var(--ease-out) both;
   }
 
-  /* Cancelling the animation outright is what reduced motion should do here, and
-     it is safe: `animation: none` drops both lines to their static state, which
-     is full opacity and no offset. The 0 → 100% fade only ever exists inside the
-     keyframes. */
+  .hero__lead {
+    margin-top: var(--s-5);
+    animation: rise var(--dur-rise) var(--ease-out) 150ms both;
+  }
+
+  .hero__intro {
+    max-width: 34ch;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    color: var(--hero-fg-soft);
+    text-wrap: pretty;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-6);
+  }
+
+  .hero__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: var(--s-5);
+    border: 1px solid color-mix(in srgb, var(--hero-fg) 55%, transparent);
+    border-radius: var(--radius-md);
+    color: var(--hero-fg);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .hero__btn:hover {
+    color: var(--hero-fg);
+    background: color-mix(in srgb, var(--hero-fg) 14%, transparent);
+  }
+
+  .hero__btn--primary {
+    border-color: var(--hero-fg);
+    background: var(--hero-fg);
+    color: var(--hero-bg);
+  }
+
+  .hero__btn--primary:hover {
+    color: var(--hero-bg);
+    background: color-mix(in srgb, var(--hero-fg) 86%, var(--hero-bg));
+  }
+
+  .hero__social {
+    display: flex;
+    list-style: none;
+    padding: 0;
+  }
+
+  /* 44px targets around 22px icons. */
+  .hero__social a {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--hero-fg-soft);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .hero__social a:hover {
+    color: var(--accent-blue-light);
+  }
+
+  .hero__inner a:focus-visible {
+    outline-color: var(--hero-fg);
+  }
+
+  /* `animation: none` drops both blocks to their static state, which is full
+     opacity and no offset. */
   @media (prefers-reduced-motion: reduce) {
-    .hero__hello,
-    .hero__name {
+    .hero__name,
+    .hero__lead {
       animation: none;
-      will-change: auto;
     }
   }
 </style>

@@ -35,7 +35,7 @@ const {
   transparentHeader = false,
 } = Astro.props;
 
-const pageTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.descriptor}`;
+const pageTitle = title ? `${title} — ${SITE.name}` : SITE.tabTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://kc0817.github.io');
 ---
 
@@ -57,6 +57,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://kc0817.gith
 
     <meta name="author" content={SITE.name} />
     <meta name="theme-color" content="#f6f5f3" />
+    {/* Runs before the first paint, so a saved dark theme never flashes light and the
+        top bar never flashes over the hero. `js` marks that scripts run at all: without
+        it the bar simply stays visible and the theme button stays hidden. */}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('theme') === 'dark')
+          document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
   </head>
   <body>
     <!--
@@ -64,7 +74,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://kc0817.gith
       depth of implementation visible — renderers, physics, parsers, path
       followers, vision pipelines built where no library existed. It refuses the
       undifferentiated nine-equal-cards grid; work is ranked, cut, and divided.
-      OWN-WORLD: Light only. Near-white ground, near-black ink, cool neutral
+      OWN-WORLD: Light by default, dark on request. Near-white ground, near-black ink, cool neutral
       rules, two blues and no third family — dark for structure (links, focus,
       the primary action), light as material (marks, borders) and never as type
       on the ground. Fraunces on the two display tiers only, IBM Plex Sans for
@@ -77,8 +87,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://kc0817.gith
       project list was cut from fifteen to six so the work could live on the
       page that used to only point at it. Six project pages sit below, and
       nothing else does. A curated six beats a complete fifteen.
-      FIRST VIEWPORT: Full-bleed portrait, "Hello everyone, I'm Kevin Chen"
-      overlaid at the vertical middle.
+      FIRST VIEWPORT: Full-bleed portrait, name, one-line introduction and
+      links overlaid at the vertical middle.
       FORM: The standing exit — the category standard, taken by the user over
       assigned candidate 7. Seed key d5809468.
       FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md

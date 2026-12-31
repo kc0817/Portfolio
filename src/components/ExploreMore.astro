@@ -50,14 +50,13 @@ const TRACK = [0, 1].flatMap((copy) =>
 
 <section class="more" id="more" aria-labelledby="more-heading">
   <div class="wrap more__head" data-rise>
-    <h2 id="more-heading">Explore More</h2>
+    <h2 id="more-heading">Archived</h2>
     <p class="more__note">
-      Here&rsquo;s some smaller projects I&rsquo;ve done. If you&rsquo;re interested, a full
-      list can be viewed in my{' '}
-      <a href={SITE.github} target="_blank" rel="noopener">Github</a>, and you can find some
-      demos at my <a href={ITCH} target="_blank" rel="noopener">itch.io dashboard</a>.
+      The full list is on{' '}
+      <a href={SITE.github} target="_blank" rel="noopener">GitHub</a>, with playable demos
+      on <a href={ITCH} target="_blank" rel="noopener">itch.io</a>.
     </p>
-    <p class="more__hint">Hover over a tile to watch for longer!</p>
+    <p class="more__hint">(Hover over cards to watch for longer!)</p>
   </div>
 
   {/*
@@ -231,11 +230,15 @@ const TRACK = [0, 1].flatMap((copy) =>
 </script>
 
 <style>
+  /* The section above already ends on a full `--section-y`; a second one here left a
+     hole between two halves of the same list. */
   .more {
-    padding-block: var(--section-y);
+    padding-block: var(--s-5) var(--section-y);
   }
 
   .more__head {
+    /* Same left edge as the cards above. */
+    max-width: var(--cards-max);
     display: grid;
     gap: var(--s-4);
   }
@@ -246,8 +249,8 @@ const TRACK = [0, 1].flatMap((copy) =>
   }
 
   .more__hint {
-    color: var(--ink);
-    font-weight: 700;
+    color: var(--ink-secondary);
+    font-style: italic;
   }
 
   /* ---- Marquee --------------------------------------------------------- */

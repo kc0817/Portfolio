@@ -19,18 +19,10 @@ import { url } from './site';
  * what the card rests on between hovers, and what stands in for a visitor who
  * has asked for reduced motion.
  *
- * A project with no entry here is not broken: its card and its page both fall
+ * A project with no entry here is not broken: its card falls
  * back to `MediaSlot`'s designed empty state. Adding footage is a one-entry
  * change and nothing downstream has to be touched.
  */
-
-/** The picture's box inside an encode, in image pixels. See `content` below. */
-export interface ContentBox {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
 
 /** A playable clip and the poster that stands in for it. Cards take these. */
 export interface Cut {
@@ -38,34 +30,6 @@ export interface Cut {
   poster: string;
   width: number;
   height: number;
-}
-
-/**
- * A picture with no clip behind it. The project page's opening slot takes one of
- * these, because that slot deliberately shows a still and never plays — so pairing
- * it with an `mp4` would be declaring a file that nothing requests, and (as this
- * module briefly did) naming one that does not exist.
- */
-export interface Still {
-  poster: string;
-  width: number;
-  height: number;
-  /**
-   * Where the actual picture sits inside the file, set only where it carries black
-   * bars around it. `PageIntro` crops to this box, so the frame takes the shape of
-   * what is worth looking at and none of the bar survives.
-   *
-   * To measure: walk in from each edge while the row or column is uniformly
-   * near-black, then confirm against the picture itself. Take a few pixels more than
-   * the measurement gives — JPEG ringing leaves a dark transition column at each
-   * boundary, and the frame scales the image down, so a seam one source pixel wide
-   * still shows as a grey hairline. Every box below is the measured content inset by
-   * 3px on each side.
-   *
-   * Black in a file is not automatically a bar. Look at the picture before adding a
-   * box for it.
-   */
-  content?: ContentBox;
 }
 
 export interface ProjectMedia {
@@ -80,22 +44,8 @@ export interface ProjectMedia {
    * of the source.
    */
   card: Cut;
-  /**
-   * The uncropped still for the top of the project's own page, where the framing the
-   * thing was captured in matters more than fitting a card. Omitted when the card cut
-   * is already the full framing — `heroOf` derives one from the card in that case, so
-   * three of the five projects with footage need only one file.
-   */
-  hero?: Still;
   /** What the clip shows, for the accessible name on the video element. */
   alt: string;
-  /**
-   * The same picture in the visitor's terms, captioned under it on the project
-   * page — Kevin's own words for what he built, where `alt` is the same picture
-   * described for someone who cannot see it. Both exist because they are
-   * different jobs.
-   */
-  caption?: string;
 }
 
 function cut(slug: string, width: number, height: number): Cut {
@@ -104,20 +54,6 @@ function cut(slug: string, width: number, height: number): Cut {
     poster: url(`/media/${slug}-card.jpg`),
     width,
     height,
-  };
-}
-
-function still(
-  slug: string,
-  width: number,
-  height: number,
-  content?: ContentBox,
-): Still {
-  return {
-    poster: url(`/media/${slug}-full.jpg`),
-    width,
-    height,
-    ...(content ? { content } : {}),
   };
 }
 
@@ -130,21 +66,12 @@ export const PROJECT_MEDIA: Record<string, ProjectMedia> = {
    */
   'ballistic-physics-solver': {
     card: cut('ballistic-physics-solver', 960, 720),
-    hero: still('ballistic-physics-solver', 1280, 720, {
-      left: 52,
-      top: 0,
-      width: 1176,
-      height: 720,
-    }),
     alt: 'Field simulation of the 8393 robot lining up and taking a shot, with the projectile arc drawn live.',
-    caption:
-      'Custom sim visualizing 3D trajectory and pose data to test physics ballistic solver',
   },
 
   /**
    * Cut from a 1080x1920 phone capture: a full-width 1080x810 window at y=430,
-   * scaled to 960x720. Exact 4:3 with no bars, so one cut serves the card and the
-   * page. Runs 1s–4.5s of the source: the first second is the camera still
+   * scaled to 960x720. Exact 4:3 with no bars, so nothing is cropped twice. Runs 1s–4.5s of the source: the first second is the camera still
    * settling, and the poster is frame 0, so it would have been the card's resting
    * picture. It ends where the robot drives out of frame — the source keeps rolling
    * on an empty field for another three seconds, and a hover loop that spends half
@@ -153,16 +80,12 @@ export const PROJECT_MEDIA: Record<string, ProjectMedia> = {
   'vision-piece-collection': {
     card: cut('vision-piece-collection', 960, 720),
     alt: 'The 22312 robot lining up over the sample field and collecting blocks under Limelight vision.',
-    caption:
-      'Limelight-guided collection under test — the robot locating a sample and picking it up on its own',
   },
 
-  /** 640x480 is exact 4:3 with no bars, so this one cut is both slots too. */
+  /** 640x480 is exact 4:3 with no bars. */
   autoomr: {
     card: cut('autoomr', 640, 480),
     alt: 'Overhead footage of a mouse with the tracking algorithm marking head and tail points frame by frame.',
-    caption:
-      'Integration trial run - testing neural network framerate and accuracy in classifying OMR',
   },
 
 };
@@ -329,33 +252,8 @@ export const MARQUEE: (MoreItem | null)[] = [
   ),
 ];
 
-/** The clip a project's card plays on hover, or null if it has no footage yet. */
+/** The clip a project's card loops while on screen, or null if it has no footage yet. */
 export function cardOf(id: string): (Cut & { alt: string }) | null {
   const media = PROJECT_MEDIA[id];
   return media ? { ...media.card, alt: media.alt } : null;
-}
-
-/**
- * The still at the top of a project's page, in its uncropped framing. Falls through
- * to the card cut where that cut is already the full picture — the card's poster is
- * a still of exactly the right thing, so there is no second file to ship.
- *
- * A still, not the clip: the page's opening is a framed picture, and motion on
- * arrival would be demanding attention rather than answering it. The clip plays on
- * the card the visitor hovered to get here.
- */
-export function heroOf(
-  id: string,
-): (Still & { alt: string; caption: string | null }) | null {
-  const media = PROJECT_MEDIA[id];
-  if (!media) return null;
-  const { poster, width, height } = media.hero ?? media.card;
-  return {
-    poster,
-    width,
-    height,
-    ...(media.hero?.content ? { content: media.hero.content } : {}),
-    alt: media.alt,
-    caption: media.caption ?? null,
-  };
 }
