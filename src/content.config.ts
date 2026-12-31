@@ -57,6 +57,9 @@ const projects = defineCollection({
        *  standard as `credentials`. */
       cardResult: z.string().optional(),
 
+      /** An outside link under the card's bold line. Opens in a new tab. */
+      cardLink: z.object({ href: z.string().url(), label: z.string() }).optional(),
+
       /**
        * Sort key within a category. Higher wins. Reserved for genuine
        * standouts so the index has an honest hierarchy rather than nine equals.

@@ -19,14 +19,16 @@ import MediaSlot from './MediaSlot.astro';
  * `mark` if it has one. Every card carries the same fixed identity; there is no
  * per-division accent.
  *
+ * A project card's link sits on its title and is stretched over the whole card, rather
+ * than wrapping it, so that `cardLink` can be a second link inside: links cannot nest.
+ *
  * Pass `preview` instead of `project` for work that has no page yet: the same card
  * around a still, rendered as a plain `div` with no link and no hover response.
  */
 export interface CardPreview {
   title: string;
   org: string;
-  /** The organization's own site. Only a preview can carry one: a project card is
-   *  already a link, and links cannot nest. */
+  /** The organization's own site. */
   orgUrl?: string;
   period: string;
   line: string;
@@ -49,7 +51,7 @@ const org = project?.data.cardOrg ?? preview?.org;
 const period = project?.data.period ?? preview?.period;
 const line = project?.data.cardLine ?? preview?.line;
 const result = project?.data.cardResult;
-const Tag = project ? 'a' : 'div';
+const link = project?.data.cardLink;
 
 /**
  * A card loops its project's demo clip whenever it is on screen. The lookup lives
@@ -59,10 +61,7 @@ const Tag = project ? 'a' : 'div';
 const video = project ? cardOf(project.id) : (preview?.video ?? null);
 ---
 
-<Tag
-  class="card"
-  href={project && url(`/projects/${project.id}`)}
->
+<div class:list={['card', project && 'card--link']}>
   <div class="card__media">
     {
       preview?.logo && preview.image ? (
@@ -86,7 +85,9 @@ const video = project ? cardOf(project.id) : (preview?.video ?? null);
     }
   </div>
   <div class="card__body">
-    <h3 class="card__title">{title}</h3>
+    <h3 class="card__title">
+      {project ? <a class="card__cover" href={url(`/projects/${project.id}`)}>{title}</a> : title}
+    </h3>
     {
       org && (
         <p class="card__org">
@@ -101,13 +102,22 @@ const video = project ? cardOf(project.id) : (preview?.video ?? null);
     {period && <p class="card__period">{period}</p>}
     {line && <p class="card__line">{line}</p>}
     {result && <p class="card__result">{result}</p>}
+    {
+      link && (
+        <p class="card__more">
+          <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+        </p>
+      )
+    }
   </div>
-</Tag>
+</div>
 
 <style>
   /* Fills its grid cell, so two cards in a row end on the same line however long
      their captions run. */
   .card {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -115,24 +125,41 @@ const video = project ? cardOf(project.id) : (preview?.video ?? null);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-lg);
     background: var(--ground-raised);
-    color: inherit;
-    text-decoration: none;
     transition:
       border-color var(--dur-mid) var(--ease-out),
       box-shadow var(--dur-mid) var(--ease-out);
   }
 
-  /* `a.card`, so a preview card, which goes nowhere, does not respond to a pointer. */
-  a.card:hover,
-  a.card:focus-visible {
-    color: inherit;
+  /* `card--link`, so a preview card, which goes nowhere, does not respond to a pointer. */
+  .card--link:hover,
+  .card--link:has(.card__cover:focus-visible) {
     border-color: var(--ink-tertiary);
     box-shadow: var(--shadow-md);
   }
 
-  /* The global focus style tightens the radius; the card keeps its own. */
-  a.card:focus-visible {
+  .card__cover,
+  .card__cover:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The project link's hit area: the whole card. */
+  .card__cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     border-radius: var(--radius-lg);
+  }
+
+  /* The focus ring goes around the card, inset because the card clips its overflow. */
+  .card__cover:focus-visible {
+    outline: none;
+  }
+
+  .card__cover:focus-visible::after {
+    outline: 2px solid var(--link);
+    outline-offset: -3px;
   }
 
   .card__media {
@@ -200,5 +227,15 @@ const video = project ? cardOf(project.id) : (preview?.video ?? null);
   .card__result {
     margin-top: var(--s-2);
     font-weight: 600;
+  }
+
+  .card__more {
+    margin-top: var(--s-2);
+  }
+
+  /* Above the stretched project link, so it takes its own clicks. */
+  .card__more a {
+    position: relative;
+    z-index: 2;
   }
 </style>
