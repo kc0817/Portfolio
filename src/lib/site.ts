@@ -1,56 +1,39 @@
-import type { Category } from '../content.config';
-
 /**
  * Every fact about Kevin lives here. Nothing in this file is inferred — it is
- * what he confirmed during setup, and the résumé slot stays null until the
- * updated PDF exists rather than shipping a link to a 404.
+ * what he confirmed during setup.
  */
 export const SITE = {
   name: 'Kevin Chen',
+  /** The home page's browser tab and link-preview title. */
+  tabTitle: 'Kevin Chen | CS + AI @ Purdue',
+  /** The hero's one line under the name. */
+  intro:
+    "Hi, I'm Kevin, a computer science and AI undergrad at Purdue University, and below are some projects I've undertaken.",
   descriptor: 'Purdue CS undergrad exploring robotics and computer science',
   school: 'Purdue University',
   gradYear: 2030,
   email: 'kevinjkchen17@gmail.com',
+  /** Links that leave the site open in a new tab; links between its own pages and
+   *  sections stay in the same one. */
   github: 'https://github.com/kc0817',
   linkedin: 'https://www.linkedin.com/in/kevinchen0817',
-  /** Set to '/resume.pdf' once the updated file is in `public/`. */
-  resume: null as string | null,
+  /** A file in `public/`. Pass it through `url()`, since the site is served from a
+   *  subpath. Replace the PDF under the same name to update it everywhere. */
+  resume: '/Kevin-Chen-Resume.pdf' as string | null,
 } as const;
 
 /**
- * The two in-page destinations the nav points at. Ids rather than paths, because
- * both live on the home page now — there is nowhere else to go. `SiteHeader`
+ * The in-page destinations the nav points at. Ids rather than paths, because
+ * all of them live on the home page now — there is nowhere else to go. `SiteHeader`
  * turns these into bare fragments on the home page (so they scroll) and absolute
  * links anywhere else (so they navigate), and its scroll-spy reads the same ids
  * back off the document, so the nav and the sections cannot drift apart.
  */
 export const SECTIONS = [
-  { id: 'about', label: 'About' },
+  { id: 'about', label: 'About Me' }, // the hero
   { id: 'work', label: 'Portfolio' },
-  { id: 'more', label: 'Explore More' },
+  { id: 'more', label: 'Archived' },
 ] as const;
-
-/**
- * Division metadata. `label` is what a project page's eyebrow shows, and what names
- * each division's row for screen readers on the home page.
- *
- * `short` is what the old nav used for its four division links. Nothing reads it
- * now that the nav is About and Portfolio, but it stays because it is the honest
- * abbreviation of each label and the next surface that needs one will want it.
- */
-export const CATEGORY_META: Record<
-  Category,
-  { label: string; short: string }
-> = {
-  robotics: {
-    label: 'FIRST Robotics',
-    short: 'Robotics',
-  },
-  research: {
-    label: 'Research',
-    short: 'Research',
-  },
-};
 
 /** Resolve a path against Astro's configured base so links survive a domain move. */
 export function url(path: string): string {

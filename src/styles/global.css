@@ -145,7 +145,7 @@ a:hover {
 
 ::selection {
   background: var(--accent-blue-light);
-  color: var(--ink);
+  color: #16181c;
 }
 
 /* ---- Utilities -------------------------------------------------------- */
@@ -207,8 +207,8 @@ a:hover {
 }
 
 /* The authored entrance, distinct from `settle`: a true 0 → 100% fade rising
-   straight up, no blur and no scale. It is the hero's arrival, and the About
-   block reuses it so the home page has one entrance gesture rather than two.
+   straight up, no blur and no scale. It is the hero's arrival, and the
+   `data-rise` blocks reuse it so the home page has one entrance gesture rather than two.
 
    Unlike `settle` this one does hide content while it runs, which is why every
    use is either unconditional-on-load (the hero, where it always plays and
@@ -286,4 +286,18 @@ a:hover {
 
 .skip-link:focus-visible {
   transform: translateY(0);
+}
+
+/* ---- Theme change ------------------------------------------------------ */
+
+/* The light/dark button fades the whole page from one theme to the other. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-theme);
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* The page stays scrollable and clickable while it blends. */
+::view-transition {
+  pointer-events: none;
 }

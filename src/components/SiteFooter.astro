@@ -1,21 +1,21 @@
 ---
 import Icon from './Icon.astro';
-import { SITE } from '../lib/site';
+import { SITE, url } from '../lib/site';
 ---
 
-<footer class="footer">
+<footer class="footer" id="contact">
   <div class="wrap footer__inner">
     <div class="footer__lead">
       <h2 class="footer__title">Get in touch</h2>
       <p class="footer__note">
-        I'm currently searching for internship/research opportunities, and I'm always
-        open to connecting with new people. Don't hesitate to reach out!
+        I'm looking for internship and research opportunities, and I'm always happy to
+        meet new people. Feel free to reach out.
       </p>
     </div>
 
     <ul class="footer__links">
       <li>
-        <a href={`mailto:${SITE.email}`} target="_blank" rel="noopener">
+        <a href={`mailto:${SITE.email}`}>
           <Icon name="mail" size={18} />
           <span>{SITE.email}</span>
         </a>
@@ -35,7 +35,7 @@ import { SITE } from '../lib/site';
       {
         SITE.resume && (
           <li>
-            <a href={SITE.resume} target="_blank" rel="noopener">
+            <a href={url(SITE.resume)} target="_blank" rel="noopener">
               <Icon name="file" size={18} />
               <span>Résumé</span>
             </a>
@@ -46,7 +46,7 @@ import { SITE } from '../lib/site';
   </div>
 
   <div class="wrap footer__base">
-    <p class="label">{SITE.school} · Computer Science · Class of {SITE.gradYear}</p>
+    <p class="label">{SITE.school} · Class of {SITE.gradYear}</p>
   </div>
 </footer>
 
@@ -54,8 +54,10 @@ import { SITE } from '../lib/site';
   .footer {
     margin-top: auto;
     padding-top: var(--section-y);
-    background: var(--ground-sunken);
-    border-top: 1px solid var(--rule);
+    background: var(--ground-footer);
+    color: var(--ink-inverse);
+    --footer-soft: color-mix(in srgb, var(--ink-inverse) 80%, transparent);
+    --footer-rule: color-mix(in srgb, var(--ink-inverse) 22%, transparent);
   }
 
   .footer__inner {
@@ -79,8 +81,8 @@ import { SITE } from '../lib/site';
   }
 
   .footer__note {
-    color: var(--ink-secondary);
-    max-width: 34ch;
+    color: var(--footer-soft);
+    max-width: 40ch;
   }
 
   .footer__links {
@@ -94,14 +96,14 @@ import { SITE } from '../lib/site';
     display: inline-flex;
     align-items: center;
     gap: var(--s-3);
-    color: var(--ink);
+    color: var(--ink-inverse);
     text-decoration: none;
     font-weight: 500;
   }
 
   .footer__links a span {
     text-decoration: underline;
-    text-decoration-color: var(--rule-strong);
+    text-decoration-color: color-mix(in srgb, var(--ink-inverse) 45%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.24em;
     transition: text-decoration-color var(--dur-fast) var(--ease-out);
@@ -112,12 +114,20 @@ import { SITE } from '../lib/site';
   }
 
   .footer__links svg {
-    color: var(--ink-tertiary);
+    color: var(--footer-soft);
     flex: none;
   }
 
   .footer__base {
     padding-block: var(--s-5);
-    border-top: 1px solid var(--rule);
+    border-top: 1px solid var(--footer-rule);
+  }
+
+  .footer__base .label {
+    color: var(--footer-soft);
+  }
+
+  .footer a:focus-visible {
+    outline-color: var(--ink-inverse);
   }
 </style>

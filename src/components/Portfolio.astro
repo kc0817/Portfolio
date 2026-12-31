@@ -1,111 +1,62 @@
 ---
-import type { ImageMetadata } from 'astro';
-import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 import ProjectCard from './ProjectCard.astro';
-import type { Category } from '../content.config';
-import { CATEGORY_META } from '../lib/site';
-import roboticArm from '../assets/robotics/robotic-arm.jpg';
-import { PORTFOLIO_ROWS, type PortfolioRow } from '../lib/portfolioRows';
+import { PORTFOLIO_ORDER } from '../lib/portfolioOrder';
+import { getPortfolioCards } from '../lib/portfolioCards';
 
 /**
- * The whole of Kevin's work, on the page that used to only point at it.
+ * The whole of Kevin's work as one hand-arranged grid, two cards across, with no
+ * visible group names: each card carries its own caption. The order lives in
+ * `lib/portfolioOrder.ts`.
  *
- * This replaced a 2x2 grid of division tiles that linked out to four topic pages.
- * Those pages are gone: the project list was cut to six, and six cards fit on one
- * page without it becoming a scroll. What is left is one row of cards per division,
- * with no visible name or description above it: the cards speak for themselves.
- *
- * The rows are hand-arranged, not weight-sorted. That is the same decision
- * `RoboticsShowcase` made before it, for the same reason: a row of two and a row of
- * three are compositions, and which project leads a row is an editorial call rather
- * than a number in frontmatter. `weight` still exists and still orders the prev/next
- * links on the project pages, so the two must agree — if you reorder a row here,
- * reorder the weights to match.
- *
- * Adding a project therefore takes two edits: the content file, and its slug in the
- * row below. The build fails loudly if a slug here has no project (see the throw), and
- * warns if a published project is missing from every row — a card silently absent from
- * the only page that lists it is the failure mode worth being noisy about.
+ * Adding a project takes two edits: the content file, and its id in that list. The
+ * build fails if an entry there matches nothing, and warns if a published project is
+ * missing from it, since this is the only page that lists the work.
  */
-const ROWS: readonly PortfolioRow[] = PORTFOLIO_ROWS;
-
 const published = await getCollection('projects', ({ data }) => !data.draft);
-const byId = new Map(published.map((p) => [p.id, p]));
 
 /**
- * Work with no page yet, shown after a row's projects as a still card that links
- * nowhere. It sits in the research row to fill the space beside AutoOMR. When the
- * project gets a page, delete this and add its id to `PORTFOLIO_ROWS`.
+ * `anchor` is the category, placed on that category's first card, so `/#robotics`
+ * still lands for older links.
  */
-const PREVIEWS: Partial<Record<Category, { title: string; image: ImageMetadata; alt: string }>> = {
-  research: {
-    title: 'In Development: Robotic Arm',
-    image: roboticArm,
-    alt: 'A black 3D-printed robotic arm with a white two-finger gripper, mounted on a round rotating base on a wooden desk.',
-  },
-};
+const anchored = new Set<string>();
+const cards = (await getPortfolioCards()).map((card) => {
+  const category = card.project?.data.category;
+  const anchor = category && !anchored.has(category) ? category : undefined;
+  if (category) anchored.add(category);
+  return { ...card, anchor };
+});
 
-const divisions = ROWS.map(({ category, ids }) => ({
-  category,
-  meta: CATEGORY_META[category],
-  preview: PREVIEWS[category],
-  projects: ids.map((id) => {
-    const project = byId.get(id);
-    if (!project) {
-      throw new Error(
-        `Portfolio.astro lists "${id}" in the ${category} row, but no published project has that id. ` +
-          `Either the file was renamed or it is still draft: true. ` +
-          `Published ids: ${[...byId.keys()].join(', ')}`,
-      );
-    }
-    return project;
-  }),
-}));
-
-const listed = new Set(ROWS.flatMap((row) => row.ids));
-const orphans = published.filter((p) => !listed.has(p.id));
+const orphans = published.filter((p) => !PORTFOLIO_ORDER.includes(p.id));
 if (orphans.length > 0) {
   console.warn(
-    `[Portfolio] ${orphans.length} published project(s) appear on no row and so are ` +
+    `[Portfolio] ${orphans.length} published project(s) have no card and so are ` +
       `reachable only by direct URL: ${orphans.map((p) => p.id).join(', ')}. ` +
-      `Add each to a row in src/components/Portfolio.astro, or set draft: true.`,
+      `Add each to PORTFOLIO_ORDER in src/lib/portfolioOrder.ts, or set draft: true.`,
   );
 }
-
-/** Columns at the widest breakpoint, per row. */
-const COLUMNS: Record<Category, number> = {
-  robotics: 2,
-  research: 2,
-};
 ---
 
 <section class="portfolio" id="work" aria-labelledby="portfolio-heading">
   <div class="wrap">
     <div class="portfolio__head" data-rise>
-      <h2 id="portfolio-heading">Explore My Work</h2>
+      <h2 id="portfolio-heading">Selected Work</h2>
     </div>
 
-    {/* Each division's `id` is the category itself, so it is linkable as
-        `/#robotics` — which is what a project page's eyebrow points back at, and a
-        near-echo of the `/robotics` URL the section replaced. */}
-    {
-      divisions.map(({ category, meta, projects, preview }) => (
-        <section
-          class="division"
-          id={category}
-          aria-label={preview ? `${meta.label} and in development` : meta.label}
-          data-rise
-        >
-          <div class="division__row" style={`--cols: ${COLUMNS[category]}`}>
-            {projects.map((project: CollectionEntry<'projects'>) => (
-              <ProjectCard project={project} />
-            ))}
-            {preview && <ProjectCard preview={preview} />}
+    <div class="portfolio__grid">
+      {
+        cards.map((card) => (
+          <div class="portfolio__cell" id={card.id} data-rise>
+            {card.anchor && <span class="portfolio__anchor" id={card.anchor} />}
+            {card.project ? (
+              <ProjectCard project={card.project} />
+            ) : (
+              <ProjectCard preview={card.preview} />
+            )}
           </div>
-        </section>
-      ))
-    }
+        ))
+      }
+    </div>
   </div>
 </section>
 
@@ -114,44 +65,34 @@ const COLUMNS: Record<Category, number> = {
     padding-block: var(--section-y);
   }
 
+  .portfolio > .wrap {
+    max-width: var(--cards-max);
+  }
+
   .portfolio__head {
     margin-bottom: var(--s-7);
   }
 
-  /* Each division is its own rising block rather than the section being one, so a
-     visitor meets Research as they reach it instead of all six cards resolving
-     while only the heading is on screen. See the `[data-rise]` note in
-     global.css. The space between rows matches the gap between cards, so the
-     unlabelled rows read as one grid. */
-  .division + .division {
-    margin-top: var(--s-6);
-  }
-
   /* One column on a phone, two once two cards can hold their 4:3 without going
-     postage-stamp, then the row's own count.
-     Both remaining rows ask for two, so the 64rem rule currently resolves to the same
-     two columns the rule above it already set — it is the mechanism kept for a row that
-     wants more, not dead weight, and `--cols` is what a row would set to use it. The
-     breakpoint is where it is because of the row that did: Math Explorations asked for
-     three before it was cut, and 272px is the card floor this system settled on (the
-     auto-fill grid that preceded these rows used `minmax(17rem, 1fr)`). Three columns
-     clear it at 64rem but not at 52rem — at 900px they came out 244px, with the title
-     band eating two-fifths of each card. */
-  .division__row {
+     postage-stamp. */
+  .portfolio__grid {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--s-6);
   }
 
-  @media (min-width: 34rem) {
-    .division__row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .portfolio__cell {
+    position: relative;
   }
 
-  @media (min-width: 64rem) {
-    .division__row {
-      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  .portfolio__anchor {
+    position: absolute;
+    top: 0;
+  }
+
+  @media (min-width: 34rem) {
+    .portfolio__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

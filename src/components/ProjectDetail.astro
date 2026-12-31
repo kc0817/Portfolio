@@ -8,8 +8,7 @@ import Math from './Math.astro';
 import MediaSlot from './MediaSlot.astro';
 // `Derivation` imports this too, but a page can now carry equations without it.
 import 'katex/dist/katex.min.css';
-import { CATEGORY_META, sectionUrl, url } from '../lib/site';
-import { heroOf } from '../lib/projectMedia';
+import { url } from '../lib/site';
 import decodeRobots from '../assets/robotics/decode-robots.png';
 import brobert from '../assets/robotics/brobert.jpg';
 import homography from '../assets/robotics/homography.jpg';
@@ -21,57 +20,23 @@ import omrSoftware from '../assets/research/software-diagram.png';
  * The full project page body. It used to be shared by every project's own URL and
  * by the research division page, which merged with its one project rather than
  * pointing at a one-item listing; the division pages are gone, so this now has
- * exactly one caller and no `introStill` prop to tell it which kind of page it is.
+ * exactly one caller.
  *
  * Everything below the intro used to be credentials, demo/repo buttons, a "My
  * contribution" card, the MDX write-up, and a gallery — Kevin's call was to cut
- * all of that down to the facts rail and the prev/next nav, so the page is the
- * overview paragraph, what it was built with and when, and a way to the next
- * project. Nothing here reads the MDX body any more.
+ * all of that, and later the opening picture, the arrows beside it and the
+ * languages, tools and team labels, and the previous/next links. What is left is the
+ * title, the dates, the source link and the write-up. Nothing here reads the MDX body any more.
  *
  * Every project's accent (rules, markers) is the fixed structural Blue Dark —
  * there is no per-division accent.
  */
-const FIGURE = {
-  robotics: 'trajectory',
-  research: 'contours',
-} as const;
-
 interface Props {
   project: CollectionEntry<'projects'>;
-  prev: CollectionEntry<'projects'> | null;
-  next: CollectionEntry<'projects'> | null;
 }
 
-const { project, prev, next } = Astro.props;
+const { project } = Astro.props;
 const { data } = project;
-
-/**
- * The picture at the top of the page, in the framing it was captured in — the
- * uncropped counterpart of the clip that played on the card the visitor hovered to
- * get here. A project with no footage falls through to its frontmatter poster, and
- * then to `MediaSlot`'s designed empty state.
- */
-const hero = heroOf(project.id);
-
-const meta = CATEGORY_META[data.category];
-
-// Languages, then Tools, then When, below it — in that order on every project. Team is
-// dropped for robotics: those credit BrainStem as the repo owner, which reads
-// as a team credit line rather than a collaborator,
-// and Kevin's call was to cut it from the page itself. Research keeps it —
-// AutoOMR's collaborator credit is the one team line that still belongs here.
-const facts = [
-  data.languages.length > 0 && { label: 'Languages', value: data.languages.join(', ') },
-  data.tools.length > 0 && { label: 'Tools', value: data.tools.join(', ') },
-  data.period && { label: 'When', value: data.period },
-  data.collaborative &&
-    data.category !== 'robotics' && {
-      label: 'Team',
-      value: data.collaborative.owner,
-      href: data.collaborative.ownerUrl,
-    },
-].filter(Boolean) as { label: string; value: string; href?: string }[];
 
 /**
  * The repository this project lives in, closing the opening block as a single
@@ -362,36 +327,24 @@ const SECTIONS: Record<
 };
 
 const sections = SECTIONS[project.id] ?? [];
-
-// The arrows either side of the main image. The first project has no
-// previous neighbour and the last has no next one, so those sides point back
-// to the portfolio instead of dead-ending.
-const prevNav = prev
-  ? { label: prev.data.title, href: url(`/projects/${prev.id}`) }
-  : { label: 'Portfolio', href: sectionUrl(data.category) };
-const nextNav = next
-  ? { label: next.data.title, href: url(`/projects/${next.id}`) }
-  : { label: 'Portfolio', href: sectionUrl(data.category) };
 ---
 
 <article>
   <PageIntro
-    image={data.poster ?? null}
-    still={hero}
-    alt={hero?.alt ?? data.posterAlt ?? `${data.title} running`}
-    caption={hero?.caption ?? null}
     title={data.title}
-    eyebrow={{ label: meta.label, href: sectionUrl(data.category) }}
-    figure={FIGURE[data.category]}
-    facts={facts}
-    prevNav={prevNav}
-    nextNav={nextNav}
+    period={data.period}
   >
     {
       repo && (
-        <a class="action" href={repo.href} target="_blank" rel="noopener noreferrer">
-          <Icon name="github" size={16} />
-          View on GitHub
+        <a
+          class="action"
+          href={repo.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View on GitHub"
+          title="View on GitHub"
+        >
+          <Icon name="github" size={22} />
         </a>
       )
     }
@@ -408,55 +361,71 @@ const nextNav = next
     )
   }
 
-  {/* The Overview, now its own hairline-separated section below the facts rail
-      rather than a block inside the intro. Most projects get their frontmatter
-      summary here; the two in `OVERVIEWS` get their own longer opening instead,
-      because those pages' summaries still have to work as a card and a meta
-      description and this copy is far too long for either. */}
-  <section class="wrap overview" aria-labelledby="overview-heading">
-    <h2 id="overview-heading">Overview</h2>
-
-    {
-      overview ? (
-        /* The prose and the list share one column so the picture beside them
-           can top-align with the first line of the paragraph rather than
-           starting level with the list further down. */
-        <div class="overview__row">
-          <div class="overview__main">
-            <div class="overview__lead">
-              {overview.lead.map((para) => (
-                <p>{para}</p>
-              ))}
-              {overview.stepsIntro && <p>{overview.stepsIntro}</p>}
-            </div>
-
-            {overview.steps && overview.steps.length > 0 && (
-              <ol class="overview__steps">
-                {overview.steps.map((step) => (
-                  <li>{step}</li>
-                ))}
-              </ol>
-            )}
-          </div>
-
-          {/* Not a MediaSlot: those all crop to fill, and these figures keep
-              their own aspect and are never cropped — the solver's photo
-              carries burnt-in labels a `cover` slot would cut off. */}
-          <figure class="overview__figure" style={`aspect-ratio: ${overview.aspect};`}>
-            <Image
-              src={overview.image}
-              alt={overview.alt}
-              widths={[432, 864]}
-              sizes="(min-width: 46rem) 24rem, 90vw"
-              class="overview__img"
-            />
-          </figure>
+  {/* A project can open with a video instead of an Overview. Otherwise most projects get
+      their frontmatter summary here; the ones in `OVERVIEWS` get a longer opening,
+      because a summary also has to work as a meta description. */}
+  {
+    data.video ? (
+      <section class="wrap overview video" aria-label="Video">
+        <div class="video__intro">
+          {data.video.intro.map((line) => <p>{line}</p>)}
         </div>
-      ) : (
-        <p class="overview__text">{data.summary}</p>
-      )
-    }
-  </section>
+        <iframe
+          class="video__player"
+          src={`https://www.youtube-nocookie.com/embed/${data.video.youtube}`}
+          title={data.video.title}
+          allow="encrypted-media; fullscreen; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        />
+      </section>
+    ) : (
+      <section class="wrap overview" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Overview</h2>
+
+        {
+          overview ? (
+            /* The prose and the list share one column so the picture beside them
+               can top-align with the first line of the paragraph rather than
+               starting level with the list further down. */
+            <div class="overview__row">
+              <div class="overview__main">
+                <div class="overview__lead">
+                  {overview.lead.map((para) => (
+                    <p>{para}</p>
+                  ))}
+                  {overview.stepsIntro && <p>{overview.stepsIntro}</p>}
+                </div>
+
+                {overview.steps && overview.steps.length > 0 && (
+                  <ol class="overview__steps">
+                    {overview.steps.map((step) => (
+                      <li>{step}</li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+
+              {/* Not a MediaSlot: those all crop to fill, and these figures keep
+                  their own aspect and are never cropped — the solver's photo
+                  carries burnt-in labels a `cover` slot would cut off. */}
+              <figure class="overview__figure" style={`aspect-ratio: ${overview.aspect};`}>
+                <Image
+                  src={overview.image}
+                  alt={overview.alt}
+                  widths={[432, 864]}
+                  sizes="(min-width: 46rem) 24rem, 90vw"
+                  class="overview__img"
+                />
+              </figure>
+            </div>
+          ) : (
+            <p class="overview__text">{data.summary}</p>
+          )
+        }
+      </section>
+    )
+  }
 
   {
     sections.map((section) => {
@@ -626,27 +595,6 @@ const nextNav = next
   }
 
   {project.id === 'ballistic-physics-solver' && <Derivation />}
-
-  {
-    (prev || next) && (
-      <nav class="wrap neighbours" aria-label="Other projects">
-        {prev ? (
-          <a class="neighbour" href={url(`/projects/${prev.id}`)} target="_blank" rel="noopener">
-            <span class="label">Previous in {CATEGORY_META[prev.data.category].label}</span>
-            <span class="neighbour__title">{prev.data.title}</span>
-          </a>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <a class="neighbour neighbour--next" href={url(`/projects/${next.id}`)} target="_blank" rel="noopener">
-            <span class="label">Next in {CATEGORY_META[next.data.category].label}</span>
-            <span class="neighbour__title">{next.data.title}</span>
-          </a>
-        )}
-      </nav>
-    )
-  }
 </article>
 
 <style>
@@ -657,17 +605,14 @@ const nextNav = next
      before it was cut back, so if a demo link ever returns beside it the two
      already match. */
   .action {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-3) var(--s-5);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--rule-strong);
     background: var(--ground-raised);
     color: var(--ink);
-    font-size: var(--text-sm);
-    font-weight: 560;
-    text-decoration: none;
     transition:
       border-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out),
@@ -697,12 +642,39 @@ const nextNav = next
 
   /* ---- Overview ----------------------------------------------------------- */
 
-  /* Its own section since the facts rail moved above it, separated by the same
-     hairline the derivation and the prev/next nav already use, so the page reads
+  /* Its own section below the intro, separated by the same
+     hairline the derivation already uses, so the page reads
      as one rhythm rather than one bordered section among unbordered blocks. */
   .overview {
     padding-block: var(--s-6) var(--s-7);
     border-top: 1px solid var(--rule);
+  }
+
+  /* Centred and narrower than the page, so there is always room either side of it. */
+  .video {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-6);
+    padding-bottom: var(--section-y);
+  }
+
+  .video__intro {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 56rem;
+    text-align: center;
+    text-wrap: balance;
+    color: var(--ink-secondary);
+  }
+
+  .video__player {
+    width: 100%;
+    max-width: 56rem;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--ground-sunken);
+    box-shadow: var(--shadow-md);
   }
 
   /* The same spacing the derivation's own h2 carries, so the two section titles
@@ -993,49 +965,5 @@ const nextNav = next
     .step__row--flip {
       grid-template-columns: var(--figure-track) var(--text-track);
     }
-  }
-
-  /* ---- Neighbours -------------------------------------------------------- */
-
-  .neighbours {
-    display: grid;
-    gap: var(--s-4);
-    padding-bottom: var(--section-y);
-    border-top: 1px solid var(--rule);
-    padding-top: var(--s-6);
-  }
-
-  @media (min-width: 46rem) {
-    .neighbours {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  .neighbour {
-    display: grid;
-    gap: var(--s-2);
-    padding: var(--s-5);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    color: var(--ink);
-    transition:
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
-  }
-
-  .neighbour:hover {
-    border-color: var(--rule-strong);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .neighbour--next {
-    text-align: right;
-  }
-
-  .neighbour__title {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--track-tight);
   }
 </style>

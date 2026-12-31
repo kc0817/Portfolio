@@ -1,8 +1,7 @@
 /*
-  Light-only by decision, not by default. The use scene is a recruiter opening a
-  resume link on a phone in an office, and a graduate reader working through
-  project pages at a desk — both under ambient room light, both reading rather
-  than monitoring. A dark ground would serve neither.
+  Light by default, with a dark theme the visitor can switch to from the top bar.
+  Light is the starting point whatever the device prefers: the usual reader is a
+  recruiter opening a resume link in an office.
 
   Two accents carry the identity, both blue: a dark blue for structure — links,
   focus, the primary action, the inverse ground — and a light blue as the
@@ -15,7 +14,10 @@
   --ground: #f6f5f3;
   --ground-raised: #ffffff;
   --ground-sunken: #ece9e6;
-  --ground-inverse: var(--accent-blue-dark);
+  --ground-inverse: #003554; /* Blue Dark, the same in both themes */
+  /* The footer: the navy of Kevin's hoodie in the hero photo, sampled from its
+     midtones, so the page closes on the colour it opened with. */
+  --ground-footer: #2a3759;
 
   --ink: #16181c;          /* 15.8:1 on ground */
   --ink-secondary: #4e5259; /* 7.9:1  on ground */
@@ -29,6 +31,8 @@
      any more: the graph-paper ground was removed from the page and from every
      media placeholder. */
   --figure-ink: rgba(22, 24, 28, 0.1);
+  /* The shade at the edge of a strip that scrolls sideways. */
+  --edge-shade: rgba(22, 24, 28, 0.13);
 
   /* ---- Accent ---------------------------------------------------------- */
   /* Exactly two accent colours in the whole system — no separate "deep"
@@ -128,6 +132,9 @@
 
   --gutter: clamp(1.25rem, 5vw, 3rem);
   --page-max: 78rem;
+  /* The home page's card grid and the headings around it, held narrower than the page
+     so the cards stay modest and the sides stay open. Includes the gutters. */
+  --cards-max: 62rem;
   --prose-max: 42rem;
 
   /* Single source of truth for the sticky header's height. Three things depend
@@ -149,19 +156,15 @@
   /* ---- Motion ---------------------------------------------------------- */
   /* Exponential ease-out. Everything starts visible; motion refines arrival,
      it never gates content. */
-  /* How far each vertical edge of a card draws inward when it is hovered or
-     focused. One value, shared by the project card and the home division tile,
-     so the two never drift apart. Percentages resolve against the card's own
-     width, so the gesture is proportional at every breakpoint. */
-  --card-hover-inset: 10%;
-
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 140ms;
   --dur-mid: 260ms;
   --dur-slow: 520ms;
+  /* The blend between the light and dark themes. */
+  --dur-theme: 700ms;
   /* The authored entrance (`rise`), longer than the section `settle`. One token
-     so the hero and the About block are the same gesture rather than two
+     so the hero and the scroll-triggered blocks are the same gesture rather than two
      coincidentally similar ones. */
   --dur-rise: 720ms;
   /* A beat between a section crossing the trigger line and its rise starting, so
@@ -170,15 +173,40 @@
   --delay-rise: 100ms;
 }
 
-/* Below this the header becomes two rows — wordmark above, sections below — because
-   the wordmark, the graduation year, and three section labels cannot share one line
-   and still leave the wordmark room to set "Kevin Chen" on a single line. The
-   breakpoint moved from 32rem to 30rem when the nav went from four division links to
-   three sections; it is measured rather than chosen, so it has to move again if a
-   fourth section is ever added. Keep it in step with the matching query in
-   SiteHeader.astro. */
-@media (max-width: 30rem) {
+/* Below this the header becomes two rows, wordmark above and links below, because they
+   no longer fit on one line. Measured, so it moves if a link is added. Keep it in step
+   with the matching query in SiteHeader.astro. */
+@media (max-width: 38rem) {
   :root {
     --header-h: 5.75rem;
   }
+}
+
+/* The dark theme. Only colour changes. `--ink-inverse` and `--ground-inverse` keep
+   their values because they sit on the photo, the footer and clip letterboxes, which
+   are dark in both themes. Contrast is against `--ground`. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ground: #14161b;
+  --ground-raised: #1d2027;
+  --ground-sunken: #23262e;
+  --ground-footer: #1f2944;
+
+  --ink: #eceef1;           /* 15.6:1 */
+  --ink-secondary: #b4b9c3; /* 9.2:1 */
+  --ink-tertiary: #8f95a1;  /* 6:1 */
+
+  --rule: #2c303a;
+  --rule-strong: #434855;
+  --figure-ink: rgba(236, 238, 241, 0.1);
+  --edge-shade: rgba(236, 238, 241, 0.16);
+
+  /* Blue Dark disappears here, so the structural blue is a pale one. */
+  --accent-blue-dark: #8ecbee;
+  --link-hover: color-mix(in srgb, var(--accent-blue-dark) 78%, white);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.35);
 }

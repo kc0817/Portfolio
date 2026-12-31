@@ -209,9 +209,10 @@ const {
 
   videos.forEach((video) => {
     video.addEventListener('pause', () => {
-      // Only a real interaction counts — every pause this script issues is one
-      // `wantsToPlay` had already ruled out.
-      if (!video.ended && wantsToPlay(video)) userPaused.add(video);
+      // Only a real interaction counts: every pause this script issues is one
+      // `wantsToPlay` had already ruled out, and a clip without controls gives the
+      // visitor nothing to pause with, so that pause came from the browser.
+      if (video.controls && !video.ended && wantsToPlay(video)) userPaused.add(video);
     });
     video.addEventListener('play', () => userPaused.delete(video));
     // How a `spotlight` surface says the light has moved onto or off this clip.
@@ -232,6 +233,11 @@ const {
   );
 
   videos.forEach((video) => seen.observe(video));
+
+  // A browser may stop clips in a background tab. Pick them up again on return.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) videos.forEach(settle);
+  });
 
   /**
    * Hover is bound to the card, not to the video: the video sits behind a
@@ -272,7 +278,8 @@ const {
    */
   function applyMotionPreference() {
     videos.forEach((video) => {
-      if (still.matches && modeOf(video) === 'visible') video.controls = true;
+      if (still.matches && modeOf(video) === 'visible' && !video.closest('a'))
+        video.controls = true;
       settle(video);
     });
   }

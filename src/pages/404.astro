@@ -4,7 +4,7 @@ import { SECTIONS, sectionUrl } from '../lib/site';
 
 /**
  * This used to list the four divisions, each with its own hue on a left rule. Those
- * pages are gone, and so is the hue set — the work now lives in three sections of
+ * pages are gone, and so is the hue set — the work now lives in two sections of
  * the home page. So does the way back: the two nav destinations, which is the whole
  * site.
  *
@@ -27,7 +27,7 @@ import { SECTIONS, sectionUrl } from '../lib/site';
       {
         SECTIONS.map((section) => (
           <li>
-            <a href={sectionUrl(section.id)} target="_blank" rel="noopener">{section.label}</a>
+            <a href={sectionUrl(section.id)}>{section.label}</a>
           </li>
         ))
       }

@@ -88,9 +88,9 @@ const html = katex.renderToString(tex, {
         2rem 100% no-repeat local,
       linear-gradient(to left, var(--strip-bg, var(--ground)) 40%, transparent) right center /
         2rem 100% no-repeat local,
-      radial-gradient(farthest-side at left, rgba(22, 24, 28, 0.13), transparent) left center /
+      radial-gradient(farthest-side at left, var(--edge-shade), transparent) left center /
         0.6rem 100% no-repeat scroll,
-      radial-gradient(farthest-side at right, rgba(22, 24, 28, 0.13), transparent) right center /
+      radial-gradient(farthest-side at right, var(--edge-shade), transparent) right center /
         0.6rem 100% no-repeat scroll;
   }
 

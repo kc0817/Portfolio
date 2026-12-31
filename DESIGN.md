@@ -99,7 +99,7 @@ found fast and then reward someone who slows down.
 
 The system is light by decision rather than by convention. Its use scene is a
 phone in an office and a laptop at a desk, both under room light, both reading
-rather than monitoring; a dark ground would have served neither. The work is
+rather than monitoring. A dark theme is there for visitors who ask for it. The work is
 shown as photo-forward cards — and is largely still uncaptured on camera, so the
 media slot is designed to be honest and complete before a single photo lands,
 and to improve the moment one does. Two accents carry the identity: a dark blue
@@ -110,7 +110,7 @@ container, its identity carried by its picture and type rather than a top border
 
 **The site is one page.** It was four topic pages plus a home page that pointed
 at them, and the collapse is the defining structural fact about this system now.
-The home page is a greeting, About Me, the portfolio, and Explore More; below it
+The home page is a hero, the portfolio, and Archived; below it
 sit six project pages and nothing else. The project list was cut from fifteen to
 six to make that possible, which is the trade the whole architecture rests on: a
 page a visitor can take in beats a site they have to navigate, and a curated six
@@ -154,7 +154,7 @@ Never-Hide-Content Rule.
 
 **Key Characteristics:**
 
-- Light ground, near-black ink, cool neutral rules; no dark mode
+- Light ground, near-black ink, cool neutral rules; dark theme on request
 - One page, three named sections, six project pages beneath it — no topic pages
 - Ruled entries as the primary structure; cards only as selectors
 - One spacing rhythm across every surface, more space above a heading than below
@@ -176,8 +176,7 @@ survive on one piece of chrome has been removed; see Tertiary.
 ### Primary
 
 - **Blue Dark** (`#003554`): the structural accent. Every interactive link,
-  the focus ring, the primary button fill (the live-demo call to action), and
-  a card's title-band scrim all resolve to this one colour. 11.8:1 on
+  the focus ring, and the primary button fill all resolve to this one colour. 11.8:1 on
   ground — safe at any text size.
   Its hover/pressed state is the same colour mixed 22% toward black; there is
   no separate named token for it.
@@ -190,7 +189,7 @@ survive on one piece of chrome has been removed; see Tertiary.
   carries the text selection highlight. It cannot hold
   4.5:1 (or even the 3:1 large-text floor) against ground, so it never sets
   type there — it is used as light-on-dark type only where the ground behind
-  it is already dark (the photo hero's scrim, a card's title band), where it
+  it is already dark (the photo hero's scrim), where it
   clears 4.7:1 or better.
 
 ### Tertiary
@@ -212,7 +211,7 @@ and colour-coding them would be labelling a thing that is not ambiguous.
   — no cream, no off-white with a yellow cast.
 - **Raised White** (`#ffffff`): selector cards and buttons sitting above the page.
 - **Sunken** (`#ece9e6`): tonal bands that separate sections — the
-  contribution annotation, gallery placeholder slots, the footer — doing the
+  contribution annotation, gallery placeholder slots — doing the
   work a border would otherwise do.
 - **Ink** (`#16181c`): all primary text. Stays black across the whole system;
   it does not shift toward either accent. 15.8:1 on ground.
@@ -233,6 +232,7 @@ dark-blue tile), where Blue Light is the one that reads and Blue Dark would
 disappear.
 
 **The Two-Blues Rule.** The system has exactly two accents and no third family.
+The footer's Hoodie Navy is a ground, used there only, not an accent.
 The Wayfinding-Only Rule that used to sit here governed a division hue tinting a
 small border; both the rule and the hues are gone with the pages that needed them.
 A new colour is a change to this document, not a local decision.
@@ -319,13 +319,12 @@ never a texture for "technical". If a mono label has no value behind it, it
 should be body text.
 
 **The No-Eyebrow Rule.** No kicker or eyebrow line above a heading. Headings
-carry their own weight. The one exception in the build is the division name above a
-project title, which is a working link back to that division's section on the home
-page — a destination, not a decoration.
+carry their own weight.
 
 ## Layout
 
 A single `78rem` page container with a fluid gutter (`clamp(1.25rem, 5vw, 3rem)`),
+a `62rem` one (`--cards-max`) for the home page's cards and section headings,
 and a `42rem` prose container for reading-only pages. Long-form bodies cap at
 `68rem` with a `15rem` metadata rail that becomes sticky at `58rem` and above,
 separated by a hairline rather than a panel.
@@ -338,14 +337,10 @@ Breakpoints are content-driven rather than device-driven, and several are
 *measured* rather than chosen — the comment at each one records what it was
 measured against, so it can be re-measured when the content changes:
 
-- `22rem` — drop the wordmark's subtitle
-- `30rem` — the header becomes two rows. Measured: one row needs 423px of content
-  to hold the wordmark, the graduation year, and three section labels without
-  crushing "Kevin Chen" onto two lines. It was `32rem` when the nav held four
-  division links; it must move again if a fourth section is added. Kept in step
-  between `SiteHeader.astro` and the `--header-h` override in `tokens.css`.
+- `38rem` — the header becomes two rows, when the wordmark, four links, the menu arrow
+  and the theme button stop fitting on one. Kept in step between `SiteHeader.astro` and
+  the `--header-h` override in `tokens.css`.
 - `34rem` — portfolio rows go to two columns
-- `46rem` — About Me goes two-column; neighbour links pair up
 - `58rem` — long-form gains its sticky metadata rail
 - `64rem` — a portfolio row takes its own column count, which in practice means
   Math Explorations goes to three. Measured: `272rem`-era `minmax(17rem, 1fr)` set
@@ -388,29 +383,9 @@ glowing off it.
 **The Flat-At-Rest Rule.** Surfaces are flat until something happens to them, with
 no exception left standing.
 
-**The Drawing-In Rule.** A card does not rise when you point at it. Its two
-vertical edges draw inward by `--card-hover-inset` (10% of the card's own
-width per side, so 20% narrower in total), and slide back out on release. The
-height never changes; this is a change of width, not a shrink. There is one card
-surface now, so the token has one consumer — but it stays a token, because the
-gesture is the system's and not the component's.
-
-The hover lift it replaced was the generic gesture every card grid on the web
-performs, and it said nothing about this card in particular. Drawing in reads
-as the card gathering itself toward the thing you are about to open, and it
-re-crops the photograph while it moves, so the surface is doing something
-rather than translating.
-
-Implementation, which is load-bearing: the link is a bare positioning context
-and a `__frame` child carries every visible property, with the frame's own
-`left` and `right` animated. The grid cell therefore never changes size and no
-neighbour ever moves. It is a layout animation rather than a transform on
-purpose — `scaleX` would squash the photograph and the title, and a clip would
-sever the side borders instead of moving them — and the cost stays inside one
-card's subtree. Entry runs at `--dur-mid`, exit at `--dur-fast`, so release is
-quicker than engagement. Under `prefers-reduced-motion` the edges hold still
-and the shadow alone carries the state, because the global reduced-motion rule
-only collapses duration and would otherwise land this as an instant jump.
+**The card hover.** The outline darkens and the Lifted shadow appears. Nothing changes size. The earlier gesture, the picture's two edges
+drawing inward, was retired when the outline came to wrap the caption as well:
+narrowing the box would rewrap its text.
 
 **The Never-Hide-Content Rule.** No content may depend on script or scroll to become
 readable. `settle` — the gentler of the two entries — floors at 0.55 opacity, is
@@ -470,38 +445,36 @@ project card is the one place a card is page structure.
   **Border:** 1px rule. **Selected:** border and background tint from Blue Dark
   (5% mix), ink-strength title, Resting shadow.
 - **Project card — Corner Style:** 10px. **Border:** 1px rule on every side, no
-  top-border accent, fixed on every card. **Media area:** 4:3 — the whole card — a
-  flat sunken field washed 7% from Blue Dark when no media is set. **Title:** on a
-  scrim band at the bottom, not below the picture and not on a full-card wash.
-  **Hover:** the two vertical edges draw inward (see The Drawing-In Rule below),
-  plus Lifted shadow.
+  top-border accent, fixed on every card. **Media area:** 4:3, a
+  flat sunken field washed 7% from Blue Dark when no media is set. **Caption:**
+  below the picture, inside the same outline.
+  **Hover:** darker outline plus Lifted shadow.
 - **Marquee tile — Corner Style:** 6px, 1:1, 1px rule, Resting shadow. Square so it
   cannot be mistaken for a project card.
-- **Internal Padding:** `1rem` for selectors, `1.5rem` for annotations and
-  neighbour links. The project card's title band scales its own padding with the
-  card (`clamp(--s-3, 4.5cqi, --s-5)`) rather than taking a fixed step.
+- **Internal Padding:** `1rem` for selectors, `1.5rem` for annotations. The project card's caption uses `1.5rem`.
 
 ### Navigation
 
 Small (0.8125rem), 520-weight, secondary ink. The active and hovered state is a
 2px underline that scales out from the left over 260ms — Blue Light always. Two
-rows below `30rem`, with all three destinations visible; there is no drawer,
+rows below `38rem`, with every link visible; there is no drawer,
 because most arrivals are one-minute skims on a phone and a hidden nav costs more
 than 2rem of header does.
 
-**Three in-page destinations, not pages.** About, Portfolio, and Explore More are
-the home page's three sections. `SECTIONS` in `lib/site.ts` is the single list;
+**Two in-page destinations, not pages.** Portfolio and Archived are
+the home page's two sections. A third link, Get in Touch, scrolls to
+the footer, which every page has. `SECTIONS` in `lib/site.ts` is the single list;
 the header renders it, the scroll-spy reads the same ids back off the document,
 and `index.astro` composes the matching components in the same order — so a link
 and its landing point cannot drift apart.
 
-The hrefs are decided at build time, not in the browser: bare fragments (`#about`)
-on the home page so a click scrolls, absolute (`/#about`) everywhere else so a
+The hrefs are decided at build time, not in the browser: bare fragments (`#work`)
+on the home page so a click scrolls, absolute (`/#work`) everywhere else so a
 click navigates home and lands correctly. `sectionUrl()` builds the absolute form
-and is also what a project page's division eyebrow uses (`/#robotics`).
+and still works for the older division links (`/#robotics`).
 
 **The mark reports position.** With four page-based links the browser gave the
-current state away free via `aria-current="page"`; three in-page links have to earn
+current state away free via `aria-current="page"`; two in-page links have to earn
 it, so an IntersectionObserver marks whichever section occupies the band between
 the header's lower edge and 55% down the viewport. A band rather than a point is
 what stops the mark flickering at a handover; when two sections share the band the
@@ -510,33 +483,29 @@ read. In the hero and in the footer nothing is current and the mark clears —
 inventing a nearest section there would be a claim the scroll position does not
 support. Entirely progressive: without the script the links still work.
 
+**The bar and the hero.** On the home page the bar is hidden over the hero, slides
+down once the hero has scrolled past, and slides back up on return (`--dur-slow`).
+Hidden also means out of the tab order. Other pages show it from the start.
+
+**About Me and the Portfolio menu.** About Me leads the bar and goes to the hero.
+Pointing at Portfolio unrolls a menu of every card, in `PORTFOLIO_ORDER`; clicking the
+word still goes to the section. The arrow beside it opens the menu for touch and the
+keyboard, and Escape closes it. A project with no page links to its card.
+
+**The theme button.** Last in the bar: a moon in light, a sun in dark. The choice is
+saved in `localStorage` and applied before first paint. Switching cross-fades the whole
+page over `--dur-theme` with a view transition, so every colour moves together. The dark theme overrides colour
+tokens only. The hero, footer and clip letterboxes are dark in both.
+
 ### Page Intro (signature)
 
-The first thing on a project page: a contained picture — `MediaSlot`, never
-full-bleed, capped around `46rem` and centred, so it reads as a framed picture
-rather than another hero — then the title, then an Overview section holding the
-project's `summary`. Nothing new is invented for it. The Overview paragraph runs
-the full row width, unconstrained by a prose measure, unlike the picture above it.
-The title carries a small division-name eyebrow above it linking back to that
-division's section on the home page — the one eyebrow the system permits, because
-it is a working destination, not decoration. With no picture set, `MediaSlot` falls
-back to the same flat Blue-Dark-washed sunken field the project card uses, at a
-larger size.
-
-**A still, never a clip.** The slot shows a picture and does not play. The clip
-belongs to the card the visitor hovered to get here; motion on arrival would be
-demanding attention rather than answering it. This is why the media layer
-distinguishes a `Cut` (clip plus poster, for cards) from a `Still` (poster only,
-for this slot) — pairing this slot with an `mp4` would declare a file nothing ever
-requests.
-
-**Bars are cropped, not lived with.** Several captures carry black pillars baked
-into the encode. Each declares its picture box in `projectMedia.ts` and the frame
-takes the *picture's* aspect, scaling and offsetting the image so the bars fall
-outside `overflow: hidden`. Nothing of the picture is lost and none of the black
-survives. Measure the box by walking in from each edge while the row or column is
-uniformly near-black, then inset 3px per side — JPEG ringing leaves a dark
-transition column that shows as a grey hairline once the frame scales down.
+The top of a project page: the title, with the dates and a GitHub icon button on the
+same line at its right. Below `46rem` they drop under the title. Kevin removed the opening picture,
+the arrows beside it, the line figure, the division name above the title, and the languages, tools and team labels, so the
+visitor reaches the Overview at once. A project with a `video`
+in its frontmatter shows a line or two of text and a centred YouTube player, at most `56rem`
+wide, in place of the Overview. There are no
+previous and next links; the Portfolio menu moves between projects.
 
 The Research exception recorded here previously — `/research` rendering AutoOMR's
 page in full, so `/projects/omr-project` did not exist — is gone with the division
@@ -544,92 +513,48 @@ pages. AutoOMR is `/projects/autoomr`, a project page like the other five.
 
 ### Project Card (signature)
 
-**The one card in the system.** It had a near-twin — the home page's division
-tile — and when the tiles went away this absorbed the thing the tile did better:
-its scrim. The picture is the whole card, 4:3, and the title overlays it at the
-bottom, centred, on a **band** rather than a full-card gradient. The band exists to
-carry the title, so it is only as tall as the title needs; a wash over the whole
-card was found to be dimming the very thing the card is there to show, which
-matters more now that every card on the home page plays footage. Its `padding-block`
-is symmetric on purpose — that is what centres the title, so the band's height
-derives from the text rather than from a number that stops being right when a title
-wraps.
+**The one card in the system.** One outlined white box, 10px corners: a 4:3 picture
+with nothing over it, a hairline, then a caption of title, organization (italic), dates (bold), one plain sentence and one bold verified result. Cards fill their grid cell,
+so a pair always ends on the same line. A clip
+loops, muted, whenever its card is on screen; under reduced motion it rests on its
+poster. A project card is one link; work with no page
+is the same box with no link and no hover response, and shows the team's initials on
+the tinted field when it has no photo.
 
-Every card is a plain 1px-rule container — no top-border accent, no per-division
-hue; identity comes from the picture and the type alone. With no media set, the
-slot is a flat sunken field tinted 7% from Blue Dark rather than an empty or
-broken-looking box, so the card is complete before a picture exists and richer the
-moment one lands. The whole card is one link; hovering it draws its two vertical
-edges inward — see The Drawing-In Rule under Elevation & Depth.
-
-**The card sizes its own type.** `container-type: inline-size`, with the title at
-`clamp(--text-base, 5.5cqi, --text-lg)` and the band's padding scaled the same way.
-5.5cqi is the rate at which the longest title in the set holds one line at every
-card width the layout produces, while still reaching `--text-lg` on a full-width
-card — so nothing renders smaller than it used to. Both bounds are ramp steps. A
-plain `font-size: var(--text-lg)` precedes each container-unit declaration as the
-fallback where container units are unsupported.
-
-**Rows are hand-arranged, not weight-sorted.** The auto-filling
-`minmax(17rem, 1fr)` grid, `MathProjectGrid`'s span layout, and
-`RoboticsShowcase`'s curated pair-and-trio are all gone; `Portfolio.astro` lists
-the slugs per row instead. A row of two and a row of three are compositions, and
-which project leads one is an editorial call rather than a number in frontmatter.
-`weight` survives and still orders the prev/next links on project pages, so the two
-must agree — reorder a row and reorder the weights with it.
-
-That makes adding a project two edits, the content file and the row. The build
-throws on a slug with no project, and warns on a published project listed in no
-row — a card silently absent from the only page that lists it is the failure mode
-worth being noisy about.
+**Cards are hand-arranged, not weight-sorted.** `PORTFOLIO_ORDER` in
+`lib/portfolioOrder.ts` is one list that sets both the home page order and the
+Portfolio menu. The build throws on an entry that matches nothing and warns
+on a published project missing from the list.
 
 Robotics' "Robot Gallery" — a label over five empty dashed photo slots — is also
 gone. No photograph was ever dropped into it, and five placeholder boxes on a page
 being deliberately slimmed are scaffolding, not content.
-
-### About Me (signature)
-
-Sits between the hero and the portfolio. Two columns above `46rem` — Kevin's own
-bio on the left, a contained photo (`MediaSlot`) on the right — stacking to
-text-above-photo below it. The photo uses the same flat Blue-Dark-washed placeholder
-as every other media slot until `src/assets/about.*` exists.
-
-Carries `id="about"`, the first of the nav's three destinations. It is one of two
-places on the page with first-person prose — the other is Explore More's note; the
-projects still do the rest of the introducing.
 
 ### Portfolio Sections (signature)
 
 *Replaces the Division Grid — four dark-blue 2x2 tiles that linked out to the four
 topic pages. There is nowhere to link out to, so the work is here.*
 
-One `<h2>` — "Explore My Work" — over three ruled entries, one per division. Each
-entry is: a hairline rule spanning the full width, then the division name, then its
-blurb, then its cards. Stacked in that order at every width, so the eye runs
-title → description → work in a straight line. (It was briefly two columns, name in
-a 15rem rail with the blurb alongside; stacked is better, because the rule then
-spans the whole entry and nothing steps sideways and back.) Entries are separated by
-`--s-9`.
+One `<h2>` — "Selected Work" — over a single two-column grid (one column below
+`34rem`) with no group names. Newest work leads: the robotic arm, PART, HRC, AutoOMR,
+then the two FIRST projects. Order chosen by Kevin.
 
-The division name is an `<h3>` on **IBM Plex Sans at `--text-xl`**, not Fraunces.
-Fraunces is reserved for the two page-level tiers and this is the third — a division
-inside a section, not a voice of its own. Its standing comes from the size and the
-rule above it. Card titles are `<h4>` beneath it; the outline is what a screen reader
-navigates, and the visual size is unaffected.
+The first card of each category carries that category as its `id`, so `/#robotics`, which
+older links point at, still lands.
 
-Blurbs are held to `68ch` even though the column is full width: a line running the
-whole `78rem` page is past the point where the eye reliably finds the next one.
+### Hero (signature)
 
-Row counts are per-division and declared in `Portfolio.astro` — robotics 2, research
-2, math 3. **Research holds two columns for its single card on purpose:** the empty
-second column is what makes AutoOMR's card exactly as wide as a robotics card
-(measured: both 560px at the same x), so the one-item row reads as the same measure
-as the row above rather than as a card that happens to be a different size.
+The name, one line of introduction (`SITE.intro`), and one row of actions: View my
+work (primary), Résumé, then GitHub, LinkedIn and email as icons. Over the photograph
+the text sits left of centre on wide screens and at the bottom on phones, each with a
+scrim shaped to it. Results stay on the project cards.
 
-Each entry's `id` is its category, so it is linkable as `/#robotics` — a near-echo of
-the `/robotics` URL it replaced, and what a project page's eyebrow points back at.
+### Footer
 
-### Explore More (signature)
+Hoodie Navy (`#2a3759`, sampled from the hero photo) with inverse type, the page's one full-width dark block below the
+hero. Secondary text is 80% inverse ink.
+
+### Archived (signature)
 
 The offcuts, and the page admitting it has them. A heading, a paragraph naming the
 two places the rest of the work actually lives (GitHub, itch.io), then a strip of
@@ -709,9 +634,9 @@ solved angles (the spider's IK), a sampled projectile arc (the shooting
 simulator), a contour field (Perlin noise), a spline with control handles (the
 path follower), and a projected cube mid-turn (the 2×2 renderer).
 
-Placement rule: a figure only ever occupies genuinely empty paper — a Page
-Intro (where the contained photo leaves real margin beside it) and the
-typographic hero. It is never placed on a section with a metadata column,
+Placement rule: a figure only ever occupies genuinely empty paper, which today is
+only the typographic hero (shown when there is no hero photo). Project pages no longer
+carry one. It is never placed on a section with a metadata column,
 where it crossed the text and cost legibility. Figures are `aria-hidden`, removed
 below `74rem`, and their host section needs both `overflow-x: clip` (so the
 overhang is cut without breaking the sticky header) and `isolation: isolate` (so
@@ -732,8 +657,7 @@ structural, and the schema requires it wherever a project is collaborative.
 
 ### Do:
 
-- **Do** arrange portfolio rows by hand in `Portfolio.astro`, and keep `weight` in
-  agreement with the order you chose.
+- **Do** arrange the cards by hand in `lib/portfolioOrder.ts`.
 - **Do** state contribution scope on anything collaborative, in the annotation block.
 - **Do** design every media slot to look finished with nothing in it. Kevin's
   photos and recordings arrive incrementally, and a placeholder box is a defect.
@@ -748,7 +672,7 @@ structural, and the schema requires it wherever a project is collaborative.
 - **Do** route every internal link through `url()` in `src/lib/site.ts`, and every
   section link through `sectionUrl()`, so the GitHub Pages base path stays a
   two-line change.
-- **Do** keep all three section destinations visible on mobile.
+- **Do** keep both section destinations visible on mobile.
 - **Do** re-measure a measured breakpoint when the content it was measured against
   changes, and update the comment that records the measurement.
 - **Do** draw any new marginal figure from something Kevin actually built, at 1px
@@ -759,16 +683,13 @@ structural, and the schema requires it wherever a project is collaborative.
 - **Don't** set type in Blue Light (`#00a8e8`) on the page ground; it cannot
   hold contrast there. Use Blue Dark, or set it only on a dark surface.
 - **Don't** reintroduce a division hue, or any third colour family.
-- **Don't** add a dark mode. Light is a decision about the reading scene, not an
-  oversight.
+- **Don't** write a colour as a literal in a component. Both themes come from the
+  tokens in `tokens.css`, and a literal only works in one of them.
 - **Don't** nest a card inside a card.
 - **Don't** add topic pages back. Six projects on one page is the architecture, and
   a seventh section or a fourth division is a reason to cut something, not to
   restore a page.
-- **Don't** wash a whole card with a scrim. The band carries the title; the rest of
-  the card is the picture, and on the home page that picture is playing.
-- **Don't** ship a `-full.mp4`. The Page Intro slot shows a still and never plays, so
-  an uncropped clip is a file nothing requests.
+- **Don't** put text or a scrim over a card's picture. The caption goes below it.
 - **Don't** give the marquee controls, or make its tiles links to a single shared
   destination.
 - **Don't** hold content at `opacity: 0` behind an observer without a timer that
