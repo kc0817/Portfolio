@@ -10,7 +10,6 @@ import MediaSlot from './MediaSlot.astro';
 import 'katex/dist/katex.min.css';
 import { url } from '../lib/site';
 import decodeRobots from '../assets/robotics/decode-robots.png';
-import brobert from '../assets/robotics/brobert.jpg';
 import homography from '../assets/robotics/homography.jpg';
 import collectingData from '../assets/research/collecting-data.png';
 import omrHardware from '../assets/research/hardware.png';
@@ -54,7 +53,7 @@ const repo = data.links.find((l) => l.kind === 'repo');
 /**
  * The projects whose Overview is hand-written rather than their frontmatter
  * summary: a lead paragraph or two, the numbered components, and a photograph
- * beside them. Everything else falls through to `data.summary` as one paragraph.
+ * or a captioned clip (`video`) beside them. Everything else falls through to `data.summary` as one paragraph.
  *
  * `aspect` is stated per entry because these are unrelated photographs and the
  * figure is never cropped — see the `.overview__figure` note below.
@@ -65,7 +64,8 @@ const OVERVIEWS: Record<
     lead: string[];
     stepsIntro?: string;
     steps?: string[];
-    image: ImageMetadata;
+    image?: ImageMetadata;
+    video?: { src: string; poster: string; caption: string };
     alt: string;
     aspect: string;
   }
@@ -102,9 +102,13 @@ const OVERVIEWS: Record<
     ],
     stepsIntro: 'This algorithm included 2 main components:',
     steps: ['Locating every viewable block', 'Planning and executing subsystem movements'],
-    image: brobert,
-    alt: 'Team 22312’s FTC robot photographed from above on a competition field: a black chassis numbered 22312, with a scissor-linkage extension, a linear slide, and a yellow intake claw at the front.',
-    aspect: '1 / 1',
+    video: {
+      src: url('/media/vision-autonomous-routine.mp4'),
+      poster: url('/media/vision-autonomous-routine.jpg'),
+      caption: 'See our full autonomous routine!',
+    },
+    alt: 'Team 22312’s FTC robot running its full autonomous routine, collecting blocks from the field and the central pit and scoring them in the corner baskets.',
+    aspect: '720 / 896',
   },
 };
 
@@ -381,7 +385,9 @@ const sections = SECTIONS[project.id] ?? [];
       </section>
     ) : (
       <section class="wrap overview" aria-labelledby="overview-heading">
-        <h2 id="overview-heading">Overview</h2>
+        {/* A captioned clip starts level with the heading, so there the heading
+            moves into the prose column; a photograph starts level with the text. */}
+        {!overview?.video && <h2 id="overview-heading">Overview</h2>}
 
         {
           overview ? (
@@ -390,6 +396,7 @@ const sections = SECTIONS[project.id] ?? [];
                starting level with the list further down. */
             <div class="overview__row">
               <div class="overview__main">
+                {overview.video && <h2 id="overview-heading">Overview</h2>}
                 <div class="overview__lead">
                   {overview.lead.map((para) => (
                     <p>{para}</p>
@@ -409,15 +416,34 @@ const sections = SECTIONS[project.id] ?? [];
               {/* Not a MediaSlot: those all crop to fill, and these figures keep
                   their own aspect and are never cropped — the solver's photo
                   carries burnt-in labels a `cover` slot would cut off. */}
-              <figure class="overview__figure" style={`aspect-ratio: ${overview.aspect};`}>
-                <Image
-                  src={overview.image}
-                  alt={overview.alt}
-                  widths={[432, 864]}
-                  sizes="(min-width: 46rem) 24rem, 90vw"
-                  class="overview__img"
-                />
-              </figure>
+              <div>
+                {overview.video && (
+                  <p class="overview__caption">{overview.video.caption}</p>
+                )}
+                <figure class="overview__figure" style={`aspect-ratio: ${overview.aspect};`}>
+                  {overview.video ? (
+                    /* `controls` and no `autoplay`: it waits to be asked. */
+                    <video
+                      class="overview__img"
+                      src={overview.video.src}
+                      poster={overview.video.poster}
+                      aria-label={overview.alt}
+                      controls
+                      playsinline
+                      preload="metadata"
+                      disablepictureinpicture
+                    />
+                  ) : overview.image && (
+                    <Image
+                      src={overview.image}
+                      alt={overview.alt}
+                      widths={[432, 864]}
+                      sizes="(min-width: 46rem) 24rem, 90vw"
+                      class="overview__img"
+                    />
+                  )}
+                </figure>
+              </div>
             </div>
           ) : (
             <p class="overview__text">{data.summary}</p>
@@ -734,6 +760,11 @@ const sections = SECTIONS[project.id] ?? [];
     .overview__figure {
       width: 100%;
     }
+
+    /* Brings the caption's capitals level with the larger heading's beside it. */
+    .overview__caption {
+      padding-top: 0.15em;
+    }
   }
 
   /* Prose and list in one column, so the figure beside them aligns to the top of
@@ -769,6 +800,13 @@ const sections = SECTIONS[project.id] ?? [];
     border-radius: var(--radius-lg);
     overflow: hidden;
     box-shadow: var(--shadow-md);
+  }
+
+  .overview__caption {
+    width: min(24rem, 100%);
+    margin-bottom: var(--s-3);
+    text-align: center;
+    color: var(--ink-secondary);
   }
 
   /* `contain`, not `cover`. The frame is already the picture's exact aspect so
